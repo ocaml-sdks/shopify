@@ -26,3 +26,21 @@ classify
   an error                   Fail
   429                        Rate_limit (delay none, minimum none)
   503                        Retry (delay none, safe false)
+webhooks
+  signature                  true
+  the right signature        true
+  with spaces around it      true
+  another secret             false
+  another body               false
+  in hexadecimal             false
+  empty                      false
+app_from_env
+  nothing                    none
+  a token only               none
+  an app                     id, secret s, base URL https://my-store.myshopify.com/admin/api/2026-10, credentials none
+  an app, a test server      id, secret s, base URL http://127.0.0.1:8791/admin/api/2026-10, credentials none
+  no secret                  Failure: Shopify_api.app_from_env: set SHOPIFY_CLIENT_SECRET too
+  no client ID               Failure: Shopify_api.app_from_env: set SHOPIFY_CLIENT_ID too
+  no shop                    Failure: Shopify_api.app_from_env: set SHOPIFY_SHOP
+  not a shop                 Failure: Shopify_api.app_from_env: not a shop: https://x/
+  a blank secret             Failure: Shopify_api.app_from_env: set SHOPIFY_CLIENT_SECRET too

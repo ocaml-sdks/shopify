@@ -51,7 +51,10 @@ let main () =
   line "an app's token, revoked" (show shop_line r ^ ", tokens: " ^ n);
   bulk ~client "{ products { edges { node { id title variants { edges { node { id title } } } } } } }" >>= fun s ->
   line "bulk query, an app's token" s;
-  G.query (app_client (app ~secret:false "app_async_wrong")) shop >>| fun r ->
-  line "an app with a wrong secret" (show shop_line r)
+  G.query (app_client (app ~secret:false "app_async_wrong")) shop >>= fun r ->
+  line "an app with a wrong secret" (show shop_line r);
+  G.query (Shopify_async.from_env ~getenv:(app_env "env_async") ()) shop >>= fun r ->
+  hits "grant_env_async" >>| fun n ->
+  line "an app, from the environment" (show shop_line r ^ ", tokens: " ^ n)
 
 let () = Thread_safe.block_on_async_exn main

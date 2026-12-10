@@ -41,4 +41,6 @@ let () =
   let r = G.query ~operation_name:"revoke_eio" client shop in
   line "an app's token, revoked" (show shop_line r ^ ", tokens: " ^ hits "grant_app_eio");
   line "bulk query, an app's token" (bulk ~client "{ products { edges { node { id title variants { edges { node { id title } } } } } } }");
-  line "an app with a wrong secret" (show shop_line (G.query (app_client (app ~secret:false "app_eio_wrong")) shop))
+  line "an app with a wrong secret" (show shop_line (G.query (app_client (app ~secret:false "app_eio_wrong")) shop));
+  let r = G.query (Shopify_eio.from_env ~getenv:(app_env "env_eio") conn) shop in
+  line "an app, from the environment" (show shop_line r ^ ", tokens: " ^ hits "grant_env_eio")

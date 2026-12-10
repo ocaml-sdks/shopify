@@ -82,6 +82,53 @@ module Api = struct
   let retry_rules = { Openapi_runner.Retry.default_rules with classify; rate_limit_delay = 1. }
 end
 
+(* The scheme, host and port of [url], for [fn]'s errors. *)
+let origin fn url =
+  let fail () = failwith (Printf.sprintf "Shopify_api.%s: not a URL: %s" fn url) in
+  match String.index_from_opt url 0 ':' with
+  | Some i when i + 2 < String.length url && url.[i + 1] = '/' && url.[i + 2] = '/' -> (
+      match String.index_from_opt url (i + 3) '/' with
+      | Some j when j > i + 3 -> String.sub url 0 j
+      | Some _ -> fail ()
+      | None -> if String.length url > i + 3 then url else fail ())
+  | _ -> fail ()
+
+let app_from_env ?(getenv = Sys.getenv_opt) ?timeout ?retry ?log ?user_agent () =
+  let get v = match getenv v with Some s when String.trim s <> "" -> Some (String.trim s) | _ -> None in
+  let fail m = failwith ("Shopify_api.app_from_env: " ^ m) in
+  match (get "SHOPIFY_CLIENT_ID", get "SHOPIFY_CLIENT_SECRET") with
+  | None, None -> None
+  | Some _, None -> fail "set SHOPIFY_CLIENT_SECRET too"
+  | None, Some _ -> fail "set SHOPIFY_CLIENT_ID too"
+  | Some client_id, Some client_secret ->
+      let base_url, token_endpoint =
+        match (get "SHOPIFY_BASE_URL", get "SHOPIFY_SHOP") with
+        | Some b, _ -> (b, origin "app_from_env" b ^ "/admin/oauth/access_token")
+        | None, Some shop ->
+            (try ignore (host "app_from_env" shop) with Invalid_argument m -> failwith m);
+            (base_url shop, token_endpoint shop)
+        | None, None -> fail "set SHOPIFY_SHOP"
+      in
+      (* The settings that [Api.config_from_env] reads, from the same
+         variables, but for the credentials, which the app's tokens
+         replace. *)
+      let getenv v = if String.equal v "SHOPIFY_ACCESS_TOKEN" then Some "unused" else getenv v in
+      let config =
+        Api.config_from_env ~getenv ~timeout:(Option.value timeout ~default:Api.timeout) ?retry ?log ?user_agent ()
+      in
+      Some
+        ( Openapi_oauth2.client ~client_secret ~token_endpoint client_id,
+          { config with auth = Openapi_runner.Headers []; base_url = Some base_url } )
+
+module Webhook = struct
+  let signature ~secret body = Openapi_runtime.base64_encode (Openapi_runtime.Sha256.hmac ~key:secret body)
+
+  let verify ~secret ~hmac body =
+    (* A base64 HMAC-SHA256 is 44 characters: anything else is not one,
+       whatever the time taken to say so. *)
+    Openapi_runtime.Sha256.equal (signature ~secret body) (String.trim hmac)
+end
+
 module Graphql (Runner : Openapi_runner.RUNNER) = struct
   module G = Graphql_select_openapi.Make (Runner)
 

@@ -70,4 +70,47 @@ let () =
       ("an error", 200, {|{"errors":[{"message":"Field 'nope' doesn't exist on type 'Shop'"}]}|});
       ("429", 429, {|{"errors":"Exceeded 2 calls per second for api client."}|});
       ("503", 503, "");
+    ];
+  print_endline "webhooks";
+  (* The signature that Python's hmac module computes for this body, with
+     the key "hush". *)
+  let body = {|{"id":820982911946154508,"email":"jon@example.com"}|} in
+  let expected = "D0UMXmhjwBRi4y66TmhJrDlhQABD7zI2fm3p6/QLMo8=" in
+  let verify name ~secret ~hmac body =
+    Printf.printf "  %-26s %b\n" name (Shopify_api.Webhook.verify ~secret ~hmac body)
+  in
+  Printf.printf "  %-26s %b\n" "signature" (String.equal (Shopify_api.Webhook.signature ~secret:"hush" body) expected);
+  verify "the right signature" ~secret:"hush" ~hmac:expected body;
+  verify "with spaces around it" ~secret:"hush" ~hmac:(" " ^ expected ^ " ") body;
+  verify "another secret" ~secret:"hushh" ~hmac:expected body;
+  verify "another body" ~secret:"hush" ~hmac:expected (body ^ " ");
+  verify "in hexadecimal" ~secret:"hush"
+    ~hmac:(Openapi_runtime.Sha256.to_hex (Openapi_runtime.Sha256.hmac ~key:"hush" body))
+    body;
+  verify "empty" ~secret:"hush" ~hmac:"" body;
+  print_endline "app_from_env";
+  let env l v = List.assoc_opt v l in
+  let show l =
+    match Shopify_api.app_from_env ~getenv:(env l) () with
+    | None -> "none"
+    | Some (app, config) ->
+        Printf.sprintf "%s, secret %s, base URL %s, credentials %s" (Openapi_oauth2.client_id app)
+          (Option.value (Openapi_oauth2.client_secret app) ~default:"-")
+          (Option.value config.base_url ~default:"-")
+          (match config.auth with Openapi_runner.Headers [] -> "none" | _ -> "some?!")
+    | exception Failure m -> "Failure: " ^ m
+  in
+  List.iter
+    (fun (name, l) -> Printf.printf "  %-26s %s\n" name (show l))
+    [
+      ("nothing", []);
+      ("a token only", [ ("SHOPIFY_ACCESS_TOKEN", "t") ]);
+      ("an app", [ ("SHOPIFY_CLIENT_ID", "id"); ("SHOPIFY_CLIENT_SECRET", "s"); ("SHOPIFY_SHOP", "my-store") ]);
+      ( "an app, a test server",
+        [ ("SHOPIFY_CLIENT_ID", "id"); ("SHOPIFY_CLIENT_SECRET", "s"); ("SHOPIFY_BASE_URL", "http://127.0.0.1:8791/admin/api/2026-10") ] );
+      ("no secret", [ ("SHOPIFY_CLIENT_ID", "id"); ("SHOPIFY_SHOP", "my-store") ]);
+      ("no client ID", [ ("SHOPIFY_CLIENT_SECRET", "s"); ("SHOPIFY_SHOP", "my-store") ]);
+      ("no shop", [ ("SHOPIFY_CLIENT_ID", "id"); ("SHOPIFY_CLIENT_SECRET", "s") ]);
+      ("not a shop", [ ("SHOPIFY_CLIENT_ID", "id"); ("SHOPIFY_CLIENT_SECRET", "s"); ("SHOPIFY_SHOP", "https://x/") ]);
+      ("a blank secret", [ ("SHOPIFY_CLIENT_ID", "id"); ("SHOPIFY_CLIENT_SECRET", " "); ("SHOPIFY_SHOP", "my-store") ]);
     ]

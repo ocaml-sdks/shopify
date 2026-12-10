@@ -66,6 +66,60 @@ val path : string
     Its retry rules wait out the query cost's limit ({!classify}). *)
 module Api : Openapi_runner.API
 
+val app_from_env :
+  ?getenv:(string -> string option) ->
+  ?timeout:float ->
+  ?retry:Openapi_runner.Retry.t ->
+  ?log:(Openapi_runner.Log.event -> unit) ->
+  ?user_agent:string ->
+  unit ->
+  (Openapi_oauth2.client * Openapi_runner.Config.t) option
+(** [app_from_env ()] is the app whose client ID and secret are in
+    [SHOPIFY_CLIENT_ID] and [SHOPIFY_CLIENT_SECRET], for the shop in
+    [SHOPIFY_SHOP], with a client's settings for that shop, without
+    credentials: what the runners' [from_env] puts together. It is [None]
+    when neither variable is set. [SHOPIFY_BASE_URL] replaces the shop's
+    base URL, for a test server, whose [/admin/oauth/access_token] then
+    gives the tokens. The other settings come from the variables that
+    {!Api} reads. [getenv] reads them, by default with [Sys.getenv_opt].
+
+    Raises [Failure] if only one of the client ID and secret is set, or if
+    the shop is missing or not a shop. *)
+
+(** {1 Webhooks}
+
+    Shopify sends each event that an app subscribes to as a [POST] request
+    with a JSON body. Its headers say which event it is
+    ([X-Shopify-Topic]), for which shop ([X-Shopify-Shop-Domain]), with
+    an ID for each delivery ([X-Shopify-Webhook-Id]) that a delivery sent
+    again keeps, and sign the body ([X-Shopify-Hmac-Sha256]) with the
+    app's client secret. A server checks the signature before it reads
+    the body:
+
+    {[
+      let handle ~secret ~headers body =
+        let header h = List.assoc_opt h headers in
+        match (header "x-shopify-hmac-sha256", header "x-shopify-topic") with
+        | Some hmac, Some topic when Shopify_api.Webhook.verify ~secret ~hmac body ->
+            Printf.printf "%s: %d bytes\n" topic (String.length body)
+        | _ -> prerr_endline "Not from Shopify"
+    ]}
+
+    After the app's secret is rotated, Shopify may sign with the old one
+    for up to an hour: a server can accept either meanwhile. *)
+module Webhook : sig
+  val verify : secret:string -> hmac:string -> string -> bool
+  (** [verify ~secret ~hmac body] is whether [hmac], the value of the
+      [X-Shopify-Hmac-Sha256] header, is Shopify's signature of [body],
+      the request's body as received, with the app's client [secret]: its
+      HMAC-SHA256 in base64. The comparison takes the same time whatever
+      the signature, so that it reveals nothing of the right one. *)
+
+  val signature : secret:string -> string -> string
+  (** [signature ~secret body] is the signature that Shopify sends with
+      [body]: to test a server. *)
+end
+
 (** The cost of a query, from a response's [extensions.cost].
 
     Shopify limits queries by cost rather than by number: each app has a

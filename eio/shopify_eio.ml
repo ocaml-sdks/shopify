@@ -17,6 +17,13 @@ let app_credentials ?margin http app =
   let http = Client.with_base_url http None in
   Oauth.grant_credentials ?margin ~headers:Shopify_api.token_headers app (fun () -> Oauth.client_credentials http app)
 
+let from_env ?getenv ?margin ?timeout ?retry ?log ?user_agent ?cache ?headers conn =
+  match Shopify_api.app_from_env ?getenv ?timeout ?retry ?log ?user_agent () with
+  | None -> Client.from_env ?getenv ?timeout ?retry ?log ?user_agent ?cache ?headers conn
+  | Some (app, config) ->
+      let http = Client.of_config { config with base_url = None } conn in
+      Client.of_config ?cache ?headers ~credentials:(app_credentials ?margin http app) config conn
+
 let bulk_query ?timeout ?deadline ?backoff client query codec f acc =
   match B.started (Graphql.run client (B.start query)) with
   | Error e -> Result.Error e

@@ -18,16 +18,10 @@ let fail what e =
 let get what = function Ok v -> v | Error e -> fail what (e :> Shopify_api.Bulk.failure)
 
 let client () =
-  match (Sys.getenv_opt "SHOPIFY_CLIENT_ID", Sys.getenv_opt "SHOPIFY_CLIENT_SECRET") with
-  | Some client_id, Some client_secret ->
-      let shop = Option.value (Sys.getenv_opt "SHOPIFY_SHOP") ~default:"" in
-      let app = Shopify_api.app ~client_id ~client_secret shop in
-      let credentials = Shopify_lwt.app_credentials (Shopify_lwt.Client.make (Openapi_runner.Headers [])) app in
-      print_endline "tokens: the app's, from its client ID and secret";
-      Shopify_lwt.Client.make ~base_url:(Shopify_api.base_url shop) ~credentials (Openapi_runner.Headers [])
-  | _ ->
-      print_endline "tokens: SHOPIFY_ACCESS_TOKEN";
-      Shopify_lwt.Client.from_env ()
+  (match Sys.getenv_opt "SHOPIFY_CLIENT_ID" with
+  | Some _ -> print_endline "tokens: the app's, from its client ID and secret"
+  | None -> print_endline "tokens: SHOPIFY_ACCESS_TOKEN");
+  Shopify_lwt.from_env ()
 
 let main () =
   let client = client () in

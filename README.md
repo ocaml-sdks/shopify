@@ -84,7 +84,7 @@ let query =
   (shop, titles)
 
 let () =
-  let client = Shopify_lwt.Client.from_env () in
+  let client = Shopify_lwt.from_env () in
   match Lwt_main.run (Shopify_lwt.Graphql.query client query) with
   | Ok (shop, titles) ->
       print_endline shop;
@@ -97,17 +97,20 @@ request, and their results into one value. `Shopify_lwt.Graphql.query`
 sends it to the shop's endpoint and gives `Ok` with the data, or `Error`
 when the request fails or the API rejects the query.
 
-`Client.from_env` reads the shop in `SHOPIFY_SHOP`, such as `my-store`
-for `my-store.myshopify.com`, and the token in `SHOPIFY_ACCESS_TOKEN`.
-Set `SHOPIFY_LOG=debug` to see each request on stderr, without the
-token.
+`from_env` reads the shop in `SHOPIFY_SHOP`, such as `my-store` for
+`my-store.myshopify.com`, and the token in `SHOPIFY_ACCESS_TOKEN`, or
+else an app's client ID and secret (see below). Set
+`SHOPIFY_LOG=debug` to see each request on stderr, without the token.
 
 ### An app's tokens
 
 A token had by hand lasts a day. A program that runs longer gets its
-own, from the app's client ID and secret: `app_credentials` asks for a
-token when a request first needs one, and for a new one before it
-expires.
+own, from the app's client ID and secret, which it asks for when a
+request first needs one, and again before it expires. With the client
+ID in `SHOPIFY_CLIENT_ID` and the secret in `SHOPIFY_CLIENT_SECRET`,
+`from_env` does that, for the shop in `SHOPIFY_SHOP`. Without these
+variables, a program puts the client together itself, with
+`app_credentials`:
 
 ```ocaml
 let app_client ~shop ~client_id ~client_secret =
@@ -236,6 +239,27 @@ connection, such as a variant, comes after its parent, which its
 `__parentId` names. `bulk_query` gives `Error` if Shopify refuses the
 query or the operation fails; `Shopify_api.Bulk.pp_failure` prints why.
 
+### Webhooks
+
+Shopify sends the events that an app subscribes to, such as a new order,
+to the app's server, as `POST` requests. Each is signed with the app's
+client secret, in the header `X-Shopify-Hmac-Sha256`: the server checks
+that signature against the body as received, before reading it.
+
+```ocaml
+let handle ~secret ~headers body =
+  let header h = List.assoc_opt h headers in
+  match (header "x-shopify-hmac-sha256", header "x-shopify-topic") with
+  | Some hmac, Some topic when Shopify_api.Webhook.verify ~secret ~hmac body ->
+      Printf.printf "%s: %d bytes\n" topic (String.length body)
+  | _ -> prerr_endline "Not from Shopify"
+```
+
+The body is JSON. A delivery sent again keeps its
+`X-Shopify-Webhook-Id`, by which a server can tell that it has seen it.
+After the app's secret is rotated, Shopify may sign with the old one for
+up to an hour.
+
 ### With Eio or Async
 
 `shopify-api-eio` and `shopify-api-async` have the same functions, in
@@ -246,7 +270,7 @@ and a clock:
 let eio_shop () =
   Eio_main.run @@ fun env ->
   let conn = Openapi_eio.make ~net:(Eio.Stdenv.net env) ~clock:(Eio.Stdenv.clock env) () in
-  let client = Shopify_eio.Client.from_env conn in
+  let client = Shopify_eio.from_env conn in
   match Shopify_eio.Graphql.query client (S.Query.shop S.Shop.name) with
   | Ok name -> print_endline name
   | Error e -> Format.eprintf "%a@." Graphql_select_openapi.pp_failure e

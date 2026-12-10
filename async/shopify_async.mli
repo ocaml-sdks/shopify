@@ -2,8 +2,9 @@
 
     This is the runner of [Openapi_async], made for Shopify's Admin API
     ({!Shopify_api.Api}): its functions return Async deferreds, and [Openapi_async.S] documents its
-    functions. {!Client.from_env} reads the shop in [SHOPIFY_SHOP] and an
-    access token in [SHOPIFY_ACCESS_TOKEN], and [SHOPIFY_LOG=debug] logs
+    functions. {!from_env} reads the shop in [SHOPIFY_SHOP] and an access
+    token in [SHOPIFY_ACCESS_TOKEN], or an app's client ID and secret,
+    and [SHOPIFY_LOG=debug] logs
     every request on stderr. A throttled query is sent again once the
     shop's bucket holds its cost ({!Shopify_api.classify}). *)
 
@@ -25,6 +26,24 @@ val app_credentials : ?margin:float -> Client.t -> Openapi_oauth2.client -> Clie
 
     [http] sends the grant's requests. It must be a client made apart,
     without credentials: [Client.make (Openapi_runner.Headers [])]. *)
+
+val from_env :
+  ?getenv:(string -> string option) ->
+  ?margin:float ->
+  ?timeout:float ->
+  ?retry:Openapi_runner.Retry.t ->
+  ?log:(Openapi_runner.Log.event -> unit) ->
+  ?user_agent:string ->
+  ?cache:Openapi_runner.Cache.t ->
+  ?headers:(string * string) list ->
+  unit -> Client.t
+(** [from_env ()] is a client whose settings come from environment variables.
+    When [SHOPIFY_CLIENT_ID] and [SHOPIFY_CLIENT_SECRET] are set, it sends
+    the tokens of that app ({!app_credentials}, with [margin]) to the shop
+    in [SHOPIFY_SHOP] ({{!Shopify_api.app_from_env}[Shopify_api.app_from_env]}).
+    Otherwise, it is [Client.from_env], which sends the token in
+    [SHOPIFY_ACCESS_TOKEN]. Raises [Failure] when neither is set, or when
+    only one of the client ID and secret is. *)
 
 val bulk_query :
   ?timeout:float ->

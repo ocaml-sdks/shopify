@@ -24,4 +24,8 @@ The first version.
   the runners' `app_credentials`, a credentials provider that asks for a
   token with OAuth's client credentials grant when a request first
   needs one, and for a new one before it expires or once the shop
-  rejects it.
+  rejects it. The runners' `from_env` reads an app's client ID and
+  secret in `SHOPIFY_CLIENT_ID` and `SHOPIFY_CLIENT_SECRET`, or else the
+  token in `SHOPIFY_ACCESS_TOKEN`.
+- Webhooks: `Shopify_api.Webhook.verify` checks the signature of a
+  delivery (`X-Shopify-Hmac-Sha256`) with the app's client secret.

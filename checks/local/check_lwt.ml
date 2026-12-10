@@ -55,4 +55,7 @@ let () =
      line "bulk query, an app's token" s;
      let* r = G.query (app_client (app ~secret:false "app_lwt_wrong")) shop in
      line "an app with a wrong secret" (show shop_line r);
+     let* r = G.query (Shopify_lwt.from_env ~getenv:(app_env "env_lwt") ()) shop in
+     let* n = hits "grant_env_lwt" in
+     line "an app, from the environment" (show shop_line r ^ ", tokens: " ^ n);
      Lwt.return_unit)

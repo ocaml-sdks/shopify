@@ -55,6 +55,14 @@ let bulk_lines lines =
   let roots = List.length (List.filter (fun l -> kind l = `Root) lines) in
   Printf.sprintf "%d lines: %d products, %d variants" (List.length lines) roots (List.length lines - roots)
 
+(* The environment, with the client ID and secret of the stand-in's app
+   [id] in place of the access token. *)
+let app_env id = function
+  | "SHOPIFY_CLIENT_ID" -> Some id
+  | "SHOPIFY_CLIENT_SECRET" -> Some ("SECRET-" ^ id)
+  | "SHOPIFY_ACCESS_TOKEN" -> None
+  | v -> Sys.getenv_opt v
+
 (* An app of the stand-in, whose secret is SECRET-<id>, and its token
    endpoint. *)
 let app ?(secret = true) id =
