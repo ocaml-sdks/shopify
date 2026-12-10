@@ -11,8 +11,9 @@
 - Bulk mutations (`bulkOperationRunMutation`) are bound, but nothing
   helps with them: they need their input uploaded first, as a file of
   JSON Lines, through `stagedUploadsCreate`.
-- A client without `SHOPIFY_SHOP` fails with openapi-gen's message about
-  a missing base URL, which does not name the variable.
+- A client made with `Client.from_env`, rather than the runners'
+  `from_env`, without `SHOPIFY_SHOP`, still fails with openapi-gen's
+  message about a missing base URL, which does not name the variable.
 - Webhooks: `Shopify_api.Webhook.verify` checks a delivery's
   signature, but nothing decodes its payload, whose JSON follows the
   REST API's resources rather than the GraphQL types. Not checked

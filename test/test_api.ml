@@ -113,4 +113,16 @@ let () =
       ("no shop", [ ("SHOPIFY_CLIENT_ID", "id"); ("SHOPIFY_CLIENT_SECRET", "s") ]);
       ("not a shop", [ ("SHOPIFY_CLIENT_ID", "id"); ("SHOPIFY_CLIENT_SECRET", "s"); ("SHOPIFY_SHOP", "https://x/") ]);
       ("a blank secret", [ ("SHOPIFY_CLIENT_ID", "id"); ("SHOPIFY_CLIENT_SECRET", " "); ("SHOPIFY_SHOP", "my-store") ]);
+    ];
+  print_endline "base_url_from_env";
+  List.iter
+    (fun (name, l) ->
+      Printf.printf "  %-26s %s\n" name
+        (match Shopify_api.base_url_from_env ~getenv:(env l) () with u -> u | exception Failure m -> "Failure: " ^ m))
+    [
+      ("a shop", [ ("SHOPIFY_SHOP", "my-store") ]);
+      ("a test server", [ ("SHOPIFY_SHOP", "my-store"); ("SHOPIFY_BASE_URL", "http://127.0.0.1:8791/admin/api/2026-10") ]);
+      ("nothing", []);
+      ("a blank shop", [ ("SHOPIFY_SHOP", "  ") ]);
+      ("not a shop", [ ("SHOPIFY_SHOP", "https://my-store.myshopify.com/") ]);
     ]

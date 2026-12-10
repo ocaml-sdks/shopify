@@ -66,6 +66,13 @@ val path : string
     Its retry rules wait out the query cost's limit ({!classify}). *)
 module Api : Openapi_runner.API
 
+val base_url_from_env : ?getenv:(string -> string option) -> unit -> string
+(** [base_url_from_env ()] is the base URL that the runners' [from_env]
+    takes: [SHOPIFY_BASE_URL], for a test server, or else that of the shop
+    in [SHOPIFY_SHOP] ({!val-base_url}). [getenv] reads them, by default
+    with [Sys.getenv_opt]. Raises [Failure], with a message that names
+    [SHOPIFY_SHOP], when neither is set or when it is not a shop. *)
+
 val app_from_env :
   ?getenv:(string -> string option) ->
   ?timeout:float ->
@@ -83,8 +90,8 @@ val app_from_env :
     gives the tokens. The other settings come from the variables that
     {!Api} reads. [getenv] reads them, by default with [Sys.getenv_opt].
 
-    Raises [Failure] if only one of the client ID and secret is set, or if
-    the shop is missing or not a shop. *)
+    Raises [Failure] if only one of the client ID and secret is set, or as
+    {!base_url_from_env} does. *)
 
 (** {1 Webhooks}
 

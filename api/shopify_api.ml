@@ -93,21 +93,28 @@ let origin fn url =
       | None -> if String.length url > i + 3 then url else fail ())
   | _ -> fail ()
 
+let env_get getenv v = match getenv v with Some s when String.trim s <> "" -> Some (String.trim s) | _ -> None
+
+let base_url_from_env ?(getenv = Sys.getenv_opt) () =
+  match (env_get getenv "SHOPIFY_BASE_URL", env_get getenv "SHOPIFY_SHOP") with
+  | Some b, _ -> b
+  | None, Some shop -> (
+      try base_url shop with Invalid_argument _ -> failwith ("Shopify: SHOPIFY_SHOP is not a shop: " ^ shop))
+  | None, None -> failwith "Shopify: set SHOPIFY_SHOP to the shop, such as my-store"
+
 let app_from_env ?(getenv = Sys.getenv_opt) ?timeout ?retry ?log ?user_agent () =
-  let get v = match getenv v with Some s when String.trim s <> "" -> Some (String.trim s) | _ -> None in
+  let get = env_get getenv in
   let fail m = failwith ("Shopify_api.app_from_env: " ^ m) in
   match (get "SHOPIFY_CLIENT_ID", get "SHOPIFY_CLIENT_SECRET") with
   | None, None -> None
   | Some _, None -> fail "set SHOPIFY_CLIENT_SECRET too"
   | None, Some _ -> fail "set SHOPIFY_CLIENT_ID too"
   | Some client_id, Some client_secret ->
-      let base_url, token_endpoint =
-        match (get "SHOPIFY_BASE_URL", get "SHOPIFY_SHOP") with
-        | Some b, _ -> (b, origin "app_from_env" b ^ "/admin/oauth/access_token")
-        | None, Some shop ->
-            (try ignore (host "app_from_env" shop) with Invalid_argument m -> failwith m);
-            (base_url shop, token_endpoint shop)
-        | None, None -> fail "set SHOPIFY_SHOP"
+      let base_url = base_url_from_env ~getenv () in
+      let token_endpoint =
+        match get "SHOPIFY_BASE_URL" with
+        | Some b -> origin "app_from_env" b ^ "/admin/oauth/access_token"
+        | None -> token_endpoint (Option.get (get "SHOPIFY_SHOP"))
       in
       (* The settings that [Api.config_from_env] reads, from the same
          variables, but for the credentials, which the app's tokens

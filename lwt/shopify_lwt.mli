@@ -46,8 +46,10 @@ val from_env :
     the tokens of that app ({!app_credentials}, with [margin]) to the shop
     in [SHOPIFY_SHOP] ({{!Shopify_api.app_from_env}[Shopify_api.app_from_env]}).
     Otherwise, it is [Client.from_env], which sends the token in
-    [SHOPIFY_ACCESS_TOKEN]. Raises [Failure] when neither is set, or when
-    only one of the client ID and secret is. *)
+    [SHOPIFY_ACCESS_TOKEN]. Raises [Failure] when neither is set, when
+    only one of the client ID and secret is, or when [SHOPIFY_SHOP] is
+    missing or not a shop, unless [SHOPIFY_BASE_URL] is set
+    ({{!Shopify_api.base_url_from_env}[Shopify_api.base_url_from_env]}). *)
 
 val bulk_query :
   ?timeout:float ->

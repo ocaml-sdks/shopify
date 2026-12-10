@@ -19,7 +19,11 @@ let app_credentials ?margin http app =
 
 let from_env ?getenv ?margin ?timeout ?retry ?log ?user_agent ?cache ?headers () =
   match Shopify_api.app_from_env ?getenv ?timeout ?retry ?log ?user_agent () with
-  | None -> Client.from_env ?getenv ?timeout ?retry ?log ?user_agent ?cache ?headers ()
+  | None ->
+      (* The shop's base URL, read with [getenv] (not only when the program
+         started, as the API's is), or a failure that names the variable. *)
+      let base_url = Shopify_api.base_url_from_env ?getenv () in
+      Client.with_base_url (Client.from_env ?getenv ?timeout ?retry ?log ?user_agent ?cache ?headers ()) (Some base_url)
   | Some (app, config) ->
       let http = Client.of_config { config with base_url = None } in
       Client.of_config ?cache ?headers ~credentials:(app_credentials ?margin http app) config
