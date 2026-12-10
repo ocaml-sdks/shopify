@@ -1,10 +1,10 @@
 # To do
 
-- The live check (`checks/live`) has not been run yet: it needs a shop,
-  such as a development store, and an access token. The stand-in of
-  `checks/local` follows Shopify's documentation where it shows the
-  answers; a throttled query's status and body, which it does not show,
-  are assumed, and would be best seen once on a real shop.
+- A throttled query has not been seen on a real shop. The live check
+  (`checks/live`) passed on a development store, with queries, pages and
+  a bulk query, but none was throttled. The stand-in of `checks/local`
+  assumes the throttled answer's status and body, which Shopify's
+  documentation does not show.
 - Tokens from an app's client ID and secret. A Dev Dashboard app gets
   its token with a client credentials grant
   (`POST https://SHOP.myshopify.com/admin/oauth/access_token`), and the
