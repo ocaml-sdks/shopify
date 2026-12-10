@@ -1,14 +1,22 @@
 let version = Version.version
 let path = "/graphql.json"
 
-let base_url ?(version = version) shop =
+(* The shop's host, for [fn]'s errors. *)
+let host fn shop =
   let shop = String.trim shop in
   let label c = Char.equal c '-' || ('a' <= c && c <= 'z') || ('0' <= c && c <= '9') in
   let host_ok = shop <> "" && String.for_all (fun c -> label c || Char.equal c '.') shop in
   if not host_ok || shop.[0] = '.' || shop.[0] = '-' || shop.[String.length shop - 1] = '.' then
-    invalid_arg ("Shopify_api.base_url: not a shop: " ^ shop);
-  let host = if String.contains shop '.' then shop else shop ^ ".myshopify.com" in
-  Printf.sprintf "https://%s/admin/api/%s" host version
+    invalid_arg (Printf.sprintf "Shopify_api.%s: not a shop: %s" fn shop);
+  if String.contains shop '.' then shop else shop ^ ".myshopify.com"
+
+let base_url ?(version = version) shop = Printf.sprintf "https://%s/admin/api/%s" (host "base_url" shop) version
+let token_endpoint shop = Printf.sprintf "https://%s/admin/oauth/access_token" (host "token_endpoint" shop)
+
+let app ~client_id ~client_secret shop =
+  Openapi_oauth2.client ~client_secret ~token_endpoint:(token_endpoint shop) client_id
+
+let token_headers (t : Openapi_oauth2.token) = [ ("X-Shopify-Access-Token", t.access_token) ]
 
 module Cost = struct
   type t = { requested : float; actual : float option; maximum : float; available : float; restore_rate : float }

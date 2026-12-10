@@ -7,7 +7,18 @@ let () =
       Printf.printf "  %-28s %s\n" (Printf.sprintf "%S" shop)
         (match Shopify_api.base_url shop with u -> u | exception Invalid_argument m -> "Invalid_argument: " ^ m))
     [ "my-store"; "my-store.myshopify.com"; " my-store "; "My Store"; ""; "https://my-store.myshopify.com"; "my-store.myshopify.com/"; ".myshopify.com" ];
-  Printf.printf "  with a version            %s\n" (Shopify_api.base_url ~version:"2027-01" "my-store")
+  Printf.printf "  with a version            %s\n" (Shopify_api.base_url ~version:"2027-01" "my-store");
+  print_endline "token_endpoint";
+  List.iter
+    (fun shop ->
+      Printf.printf "  %-25s %s\n" (Printf.sprintf "%S" shop)
+        (match Shopify_api.token_endpoint shop with u -> u | exception Invalid_argument m -> "Invalid_argument: " ^ m))
+    [ "my-store"; "shop.example.com"; "my store" ];
+  let t =
+    { Openapi_oauth2.access_token = "TOKEN"; token_type = "bearer"; expires_at = None; refresh_token = None;
+      refresh_token_expires_at = None; scope = None; id_token = None }
+  in
+  List.iter (fun (k, v) -> Printf.printf "  headers: %s: %s\n" k v) (Shopify_api.token_headers t)
 
 let cost requested available =
   Printf.sprintf

@@ -8,6 +8,11 @@ base_url
   "my-store.myshopify.com/"    Invalid_argument: Shopify_api.base_url: not a shop: my-store.myshopify.com/
   ".myshopify.com"             Invalid_argument: Shopify_api.base_url: not a shop: .myshopify.com
   with a version            https://my-store.myshopify.com/admin/api/2027-01
+token_endpoint
+  "my-store"                https://my-store.myshopify.com/admin/oauth/access_token
+  "shop.example.com"        https://shop.example.com/admin/oauth/access_token
+  "my store"                Invalid_argument: Shopify_api.token_endpoint: not a shop: my store
+  headers: X-Shopify-Access-Token: TOKEN
 cost
   throttled                  requested 50, available 10 of 2000, 100 a second; wait 0.40 s
   enough left                requested 50, available 1000 of 2000, 100 a second; wait none

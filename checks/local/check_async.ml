@@ -11,7 +11,7 @@ let hits name =
 
 let main () =
   let client = Shopify_async.Client.from_env () in
-  let bulk query =
+  let bulk ?(client = client) query =
     Shopify_async.bulk_query ~backoff client query Jsont.json (fun acc l -> return (l :: acc)) [] >>| function
     | Ok l -> bulk_lines (List.rev l)
     | Error e -> failure e
@@ -36,6 +36,22 @@ let main () =
   line "bulk query without results" s;
   bulk "{ orders { edges { node { id } } } }" >>= fun s ->
   line "bulk query that fails" s;
-  bulk "{ invalid }" >>| fun s -> line "bulk query refused" s
+  bulk "{ invalid }" >>= fun s ->
+  line "bulk query refused" s;
+  let app_client app =
+    let http = Shopify_async.Client.make (Openapi_runner.Headers []) in
+    Shopify_async.Client.make ~credentials:(Shopify_async.app_credentials http app) (Openapi_runner.Headers [])
+  in
+  let client = app_client (app "app_async") in
+  G.query client shop >>= fun r ->
+  hits "grant_app_async" >>= fun n ->
+  line "an app's token" (show shop_line r ^ ", tokens: " ^ n);
+  G.query ~operation_name:"revoke_async" client shop >>= fun r ->
+  hits "grant_app_async" >>= fun n ->
+  line "an app's token, revoked" (show shop_line r ^ ", tokens: " ^ n);
+  bulk ~client "{ products { edges { node { id title variants { edges { node { id title } } } } } } }" >>= fun s ->
+  line "bulk query, an app's token" s;
+  G.query (app_client (app ~secret:false "app_async_wrong")) shop >>| fun r ->
+  line "an app with a wrong secret" (show shop_line r)
 
 let () = Thread_safe.block_on_async_exn main

@@ -1,6 +1,7 @@
 ; A check against a real shop, which reads its data and starts one bulk
 ; operation (README.md): it needs
-; SHOPIFY_SHOP and SHOPIFY_ACCESS_TOKEN, with the scope read_products.
+; SHOPIFY_SHOP, and SHOPIFY_CLIENT_ID and SHOPIFY_CLIENT_SECRET or
+; SHOPIFY_ACCESS_TOKEN, with the scope read_products.
 (executable
  (name check)
- (libraries shopify_api shopify_graphql shopify_lwt graphql-select graphql-select-openapi openapi-lwt-curl jsont lwt lwt.unix))
+ (libraries shopify_api shopify_graphql shopify_lwt graphql-select graphql-select-openapi openapi-runtime.runner openapi-lwt-curl jsont lwt lwt.unix))

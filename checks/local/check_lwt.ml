@@ -40,4 +40,19 @@ let () =
      line "bulk query that fails" s;
      let* s = bulk client "{ invalid }" in
      line "bulk query refused" s;
+     let app_client app =
+       let http = Shopify_lwt.Client.make (Openapi_runner.Headers []) in
+       Shopify_lwt.Client.make ~credentials:(Shopify_lwt.app_credentials http app) (Openapi_runner.Headers [])
+     in
+     let client = app_client (app "app_lwt") in
+     let* r = G.query client shop in
+     let* n = hits "grant_app_lwt" in
+     line "an app's token" (show shop_line r ^ ", tokens: " ^ n);
+     let* r = G.query ~operation_name:"revoke_lwt" client shop in
+     let* n = hits "grant_app_lwt" in
+     line "an app's token, revoked" (show shop_line r ^ ", tokens: " ^ n);
+     let* s = bulk client "{ products { edges { node { id title variants { edges { node { id title } } } } } } }" in
+     line "bulk query, an app's token" s;
+     let* r = G.query (app_client (app ~secret:false "app_lwt_wrong")) shop in
+     line "an app with a wrong secret" (show shop_line r);
      Lwt.return_unit)

@@ -12,7 +12,7 @@ let () =
     let client = Shopify_eio.Client.make ~base_url:base (Openapi_runner.Headers []) conn in
     Shopify_eio.run client (Openapi_runtime.make ~meth:`GET ~path:("/hits/" ^ name) ~response:Openapi_runtime.Text ())
   in
-  let bulk query =
+  let bulk ?(client = client) query =
     match Shopify_eio.bulk_query ~backoff client query Jsont.json (fun acc l -> l :: acc) [] with
     | Ok l -> bulk_lines (List.rev l)
     | Error e -> failure e
@@ -30,4 +30,15 @@ let () =
   line "bulk query" (bulk "{ products { edges { node { id title variants { edges { node { id title } } } } } } }");
   line "bulk query without results" (bulk "{ nothing }");
   line "bulk query that fails" (bulk "{ orders { edges { node { id } } } }");
-  line "bulk query refused" (bulk "{ invalid }")
+  line "bulk query refused" (bulk "{ invalid }");
+  let app_client app =
+    let http = Shopify_eio.Client.make (Openapi_runner.Headers []) conn in
+    Shopify_eio.Client.make ~credentials:(Shopify_eio.app_credentials http app) (Openapi_runner.Headers []) conn
+  in
+  let client = app_client (app "app_eio") in
+  let r = G.query client shop in
+  line "an app's token" (show shop_line r ^ ", tokens: " ^ hits "grant_app_eio");
+  let r = G.query ~operation_name:"revoke_eio" client shop in
+  line "an app's token, revoked" (show shop_line r ^ ", tokens: " ^ hits "grant_app_eio");
+  line "bulk query, an app's token" (bulk ~client "{ products { edges { node { id title variants { edges { node { id title } } } } } } }");
+  line "an app with a wrong secret" (show shop_line (G.query (app_client (app ~secret:false "app_eio_wrong")) shop))

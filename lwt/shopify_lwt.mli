@@ -18,6 +18,18 @@ include Openapi_lwt.S
     GraphQL endpoint: [Graphql.query client q]. *)
 module Graphql : module type of Shopify_api.Graphql (Runner)
 
+val app_credentials : ?margin:float -> Client.t -> Openapi_oauth2.client -> Client.credentials
+(** [app_credentials http app] is a credentials provider ([Client.make
+    ~credentials]) that sends the tokens of [app], made with
+    {{!Shopify_api.app}[Shopify_api.app]}. It asks for the first token when a request
+    first needs one, and for a new one [margin] seconds (5 minutes by
+    default) before it expires, or when the shop rejects it. When Shopify
+    refuses the grant, the request that wanted the token fails with
+    [Openapi_runner.Error], and the next request tries again.
+
+    [http] sends the grant's requests. It must be a client made apart,
+    without credentials: [Client.make (Openapi_runner.Headers [])]. *)
+
 val bulk_query :
   ?timeout:float ->
   ?deadline:float ->

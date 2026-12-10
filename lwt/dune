@@ -2,4 +2,4 @@
 (library
  (name shopify_lwt)
  (public_name shopify-api-lwt)
- (libraries shopify_api shopify_graphql openapi-runtime openapi-runtime.runner openapi-lwt graphql-select graphql-select-openapi jsont lwt))
+ (libraries shopify_api shopify_graphql openapi-runtime openapi-runtime.runner openapi-lwt graphql-select graphql-select-openapi openapi-oauth2 jsont lwt))

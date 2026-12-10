@@ -17,6 +17,7 @@ depends: [
   "openapi-runtime" {>= "0.1.0"}
   "graphql-select" {>= "0.1.0"}
   "graphql-select-openapi" {>= "0.1.0"}
+  "openapi-oauth2" {>= "0.1.0"}
   "jsont" {>= "0.4.0"}
   "bytesrw" {>= "0.1.0"}
   "ptime" {>= "1.2.0"}

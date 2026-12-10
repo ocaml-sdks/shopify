@@ -5,13 +5,13 @@
   a bulk query, but none was throttled. The stand-in of `checks/local`
   assumes the throttled answer's status and body, which Shopify's
   documentation does not show.
-- Tokens from an app's client ID and secret. A Dev Dashboard app gets
-  its token with a client credentials grant
-  (`POST https://SHOP.myshopify.com/admin/oauth/access_token`), and the
-  token lasts 24 hours, without a refresh token: the client could fetch
-  it and fetch a new one before it expires. openapi-oauth2 has no such
-  grant yet, and its `credentials` sends a bearer token, where Shopify
-  wants `X-Shopify-Access-Token`.
+- `Client.from_env` reads only `SHOPIFY_ACCESS_TOKEN`; it could read an
+  app's `SHOPIFY_CLIENT_ID` and `SHOPIFY_CLIENT_SECRET` too, as the live
+  check does, if openapi-gen's environment settings took a credentials
+  provider.
+- A refused grant has not been seen from a real shop: the stand-in's
+  answer to a wrong secret is assumed. The live check passed with an
+  app's tokens on a development store.
 - Bulk mutations (`bulkOperationRunMutation`) are bound, but nothing
   helps with them: they need their input uploaded first, as a file of
   JSON Lines, through `stagedUploadsCreate`.

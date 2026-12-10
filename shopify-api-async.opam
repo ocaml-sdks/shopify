@@ -16,6 +16,7 @@ depends: [
   "shopify-api" {= version}
   "openapi-runtime" {>= "0.1.0"}
   "openapi-async" {>= "0.1.0"}
+  "openapi-oauth2" {>= "0.1.0"}
   "graphql-select" {>= "0.1.0"}
   "graphql-select-openapi" {>= "0.1.0"}
   "async_kernel" {>= "v0.16"}

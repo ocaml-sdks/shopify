@@ -2,4 +2,4 @@
 (library
  (name shopify_async)
  (public_name shopify-api-async)
- (libraries shopify_api shopify_graphql openapi-runtime openapi-runtime.runner openapi-async graphql-select graphql-select-openapi jsont async_kernel))
+ (libraries shopify_api shopify_graphql openapi-runtime openapi-runtime.runner openapi-async graphql-select graphql-select-openapi openapi-oauth2 jsont async_kernel))

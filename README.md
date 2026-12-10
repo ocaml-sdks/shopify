@@ -40,12 +40,14 @@ opam pin add -n git+https://github.com/ocaml-sdks/shopify.git
 opam install shopify-api-lwt openapi-lwt-curl
 ```
 
-You need a shop, such as a development store, and an access token of
-an app installed in it, with the access scopes that your queries need,
-such as `read_products`. For a script, make the store and the app in
-Shopify's [Dev Dashboard](https://dev.shopify.com), give the app its
-scopes in a version that you release, install it on the store, and get
-a token from the app's client ID and secret, with a
+You need a shop, such as a development store, and an app installed in
+it, with the access scopes that your queries need, such as
+`read_products`. For a script, make the store and the app in Shopify's
+[Dev Dashboard](https://dev.shopify.com), give the app its scopes in a
+version that you release, and install it on the store. The app's
+settings show its client ID and secret, from which a program gets its
+own access tokens ([An app's tokens](#an-apps-tokens)). A token can also
+be had by hand, with the
 [client credentials grant](https://shopify.dev/docs/apps/build/authentication-authorization/client-credentials-grant):
 
 <!-- $MDX skip -->
@@ -99,6 +101,25 @@ when the request fails or the API rejects the query.
 for `my-store.myshopify.com`, and the token in `SHOPIFY_ACCESS_TOKEN`.
 Set `SHOPIFY_LOG=debug` to see each request on stderr, without the
 token.
+
+### An app's tokens
+
+A token had by hand lasts a day. A program that runs longer gets its
+own, from the app's client ID and secret: `app_credentials` asks for a
+token when a request first needs one, and for a new one before it
+expires.
+
+```ocaml
+let app_client ~shop ~client_id ~client_secret =
+  let app = Shopify_api.app ~client_id ~client_secret shop in
+  let credentials = Shopify_lwt.app_credentials (Shopify_lwt.Client.make (Openapi_runner.Headers [])) app in
+  Shopify_lwt.Client.make ~base_url:(Shopify_api.base_url shop) ~credentials (Openapi_runner.Headers [])
+```
+
+The first client, made without credentials, sends the requests for the
+tokens: the client that the tokens are for cannot, since it would need a
+token to ask for one. Shopify gives tokens this way only to an app and a
+store of the same organization in the Dev Dashboard.
 
 ### What a query gives
 
@@ -291,14 +312,15 @@ dune build
 
 The checks:
 
-- `checks/local/run.sh` sends queries, a throttled query and bulk
-  queries through the three runners to a local stand-in for a shop, with
-  no shop and no network.
+- `checks/local/run.sh` sends queries, a throttled query, bulk queries
+  and requests with an app's tokens through the three runners to a local
+  stand-in for a shop, with no shop and no network.
 - `checks/live/check.exe` reads a shop: its currency, its products page
   by page, and a bulk query of its products. It changes no data, but
-  starts one bulk operation in the shop. It needs
-  `SHOPIFY_SHOP` and `SHOPIFY_ACCESS_TOKEN`, with the scope
-  `read_products`, and an app that has enabled bulk queries.
+  starts one bulk operation in the shop. It needs `SHOPIFY_SHOP`, and
+  `SHOPIFY_CLIENT_ID` and `SHOPIFY_CLIENT_SECRET`, or
+  `SHOPIFY_ACCESS_TOKEN`, with the scope `read_products`, and an app
+  that has enabled bulk queries.
 
 ## License
 

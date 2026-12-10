@@ -9,7 +9,26 @@ let product_count = S.Query.products_count S.Count.count
 let products = S.Query.products_paged ~first:2 S.Product.title
 let backoff = { Openapi_runner.Poll.initial = 0.05; multiplier = 1.; max_delay = 0.05 }
 let wrong_token = Openapi_runner.Headers [ ("X-Shopify-Access-Token", "wrong") ]
-let line name s = Printf.printf "%-38s %s\n%!" name s
+(* The stand-in's URL, whose port changes, written SERVER. *)
+let mask s =
+  match Sys.getenv_opt "SHOPIFY_CHECK_SERVER" with
+  | None | Some "" -> s
+  | Some server ->
+      let n = String.length server in
+      let b = Buffer.create (String.length s) in
+      let rec go i =
+        if i >= String.length s then ()
+        else if i + n <= String.length s && String.sub s i n = server then (
+          Buffer.add_string b "SERVER";
+          go (i + n))
+        else (
+          Buffer.add_char b s.[i];
+          go (i + 1))
+      in
+      go 0;
+      Buffer.contents b
+
+let line name s = Printf.printf "%-38s %s\n%!" name (mask s)
 
 let failure f =
   let s = Format.asprintf "%a" Shopify_api.Bulk.pp_failure f in
@@ -35,3 +54,11 @@ let bulk_lines lines =
   in
   let roots = List.length (List.filter (fun l -> kind l = `Root) lines) in
   Printf.sprintf "%d lines: %d products, %d variants" (List.length lines) roots (List.length lines - roots)
+
+(* An app of the stand-in, whose secret is SECRET-<id>, and its token
+   endpoint. *)
+let app ?(secret = true) id =
+  let server = Option.get (Sys.getenv_opt "SHOPIFY_CHECK_SERVER") in
+  Openapi_oauth2.client
+    ~client_secret:(if secret then "SECRET-" ^ id else "wrong")
+    ~token_endpoint:(server ^ "/admin/oauth/access_token") id

@@ -1,8 +1,15 @@
 """A stand-in for a shop's Admin API, for checks/local.
 
 python3 server.py PORT. It answers POST /admin/api/2026-10/graphql.json,
-which must carry the header X-Shopify-Access-Token: test, and serves the
-results of bulk queries at /files/, which must not carry it. The shapes
+which must carry the header X-Shopify-Access-Token: test, or a token of
+an app, and serves the results of bulk queries at /files/, which must
+not carry it.
+
+POST /admin/oauth/access_token is the client credentials grant, as
+Shopify's documentation shows it: a form with grant_type
+client_credentials, a client_id and its secret, SECRET-<client_id>, gives
+a new token that lasts a day; a wrong secret gives a 400 and
+invalid_client (the error's body is assumed). The shapes
 of the answers follow Shopify's documentation where it shows them (a
 successful answer and its cost, MAX_COST_EXCEEDED, the start and the
 results of a bulk query, an error as a string). Those it does not show
@@ -22,18 +29,24 @@ and the body of a 401. None has been compared with a real shop's.
                         products and their variants
   bulkOperation(id)     RUNNING, then the outcome
 
-GET /hits/NAME gives how many requests the operation NAME got.
+  operation revoke_*     the first time, revokes the tokens of the apps
+                        given until then, the one sent with it too: a 401
+
+GET /hits/NAME gives how many requests the operation NAME got, and
+/hits/grant_CLIENT how many tokens the app CLIENT got.
 """
 
 import json
 import sys
 import threading
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(sys.argv[1])
 ENDPOINT = "/admin/api/2026-10/graphql.json"
 LOCK = threading.Lock()
 HITS = {}
+APP_TOKENS = set()
 POLLS = {}
 
 PRODUCTS = ["Red shirt", "Blue shirt", "Green hat"]
@@ -119,12 +132,32 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length", 0))
-        body = json.loads(self.rfile.read(length) or b"{}")
+        raw = self.rfile.read(length)
+        if self.path == "/admin/oauth/access_token":
+            return self.grant(urllib.parse.parse_qs(raw.decode()))
+        body = json.loads(raw or b"{}")
         if self.path != ENDPOINT:
             return self.send(404, {"errors": "Not Found: " + self.path})
-        if self.headers.get("X-Shopify-Access-Token") != "test":
+        name = str(body.get("operationName"))
+        if name.startswith("revoke") and HITS.get(name, 0) == 0:
+            HITS[name] = 1
+            APP_TOKENS.clear()
+        token = self.headers.get("X-Shopify-Access-Token")
+        if token != "test" and token not in APP_TOKENS:
             return self.send(401, {"errors": "[API] Invalid API key or access token (unrecognized login or wrong password)"})
         self.send(200, answer(body))
+
+    def grant(self, form):
+        one = lambda k: (form.get(k) or [None])[0]
+        client = one("client_id")
+        if one("grant_type") != "client_credentials":
+            return self.send(400, {"error": "unsupported_grant_type"})
+        if client is None or one("client_secret") != "SECRET-" + client:
+            return self.send(400, {"error": "invalid_client", "error_description": "Client authentication failed."})
+        n = HITS["grant_" + client] = HITS.get("grant_" + client, 0) + 1
+        token = "%s-%d" % (client, n)
+        APP_TOKENS.add(token)
+        self.send(200, {"access_token": token, "scope": "read_products", "expires_in": 86399})
 
     def do_GET(self):
         if self.path.startswith("/hits/"):

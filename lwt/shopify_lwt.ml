@@ -2,6 +2,21 @@ include Openapi_lwt.Make (Shopify_api.Api)
 module Graphql = Shopify_api.Graphql (Runner)
 module B = Shopify_api.Bulk
 
+module Lock = struct
+  type t = Lwt_mutex.t
+
+  let create = Lwt_mutex.create
+  let with_lock = Lwt_mutex.with_lock
+  let protect f = Lwt.no_cancel (f ())
+end
+
+module Oauth = Openapi_oauth2.Make (Runner) (Lock)
+
+let app_credentials ?margin http app =
+  (* The token endpoint is the app's, not the client's base URL. *)
+  let http = Client.with_base_url http None in
+  Oauth.grant_credentials ?margin ~headers:Shopify_api.token_headers app (fun () -> Oauth.client_credentials http app)
+
 let bulk_query ?timeout ?deadline ?backoff client query codec f acc =
   let open Lwt.Syntax in
   let* r = Graphql.run client (B.start query) in

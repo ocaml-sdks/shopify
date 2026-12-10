@@ -20,3 +20,8 @@ The first version.
   (`Graphql`), pages followed, and `bulk_query`, which starts a bulk
   query, waits for it and reads its results as they come, without
   credentials.
+- An app's tokens, from its client ID and secret: `Shopify_api.app` and
+  the runners' `app_credentials`, a credentials provider that asks for a
+  token with OAuth's client credentials grant when a request first
+  needs one, and for a new one before it expires or once the shop
+  rejects it.

@@ -5,7 +5,7 @@
  (name local_check_common)
  (modules common)
  (wrapped false)
- (libraries shopify_api shopify_graphql graphql-select openapi-runtime.runner jsont))
+ (libraries shopify_api shopify_graphql graphql-select openapi-oauth2 openapi-runtime.runner jsont))
 
 (executable
  (name check_lwt)

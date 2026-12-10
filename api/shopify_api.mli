@@ -23,6 +23,31 @@ val base_url : ?version:string -> string -> string
     host, made of lowercase letters, digits, hyphens and, for a host,
     dots: not a URL. *)
 
+(** {1 Apps' tokens}
+
+    An app made in Shopify's Dev Dashboard and installed on a shop gets its
+    access tokens from its client ID and secret, with OAuth's client
+    credentials grant. Each token lasts a day. The runners'
+    [app_credentials] asks for one when a request first needs it, and for
+    a new one before it expires. *)
+
+val token_endpoint : string -> string
+(** [token_endpoint shop] is the URL where the apps of [shop] get their
+    tokens, such as
+    [https://my-store.myshopify.com/admin/oauth/access_token]. Raises
+    [Invalid_argument] as {!base_url} does. *)
+
+val app : client_id:string -> client_secret:string -> string -> Openapi_oauth2.client
+(** [app ~client_id ~client_secret shop] is the app [client_id], with its
+    secret, for [shop]'s token endpoint: what the runners'
+    [app_credentials] take. Raises [Invalid_argument] as {!base_url} does. *)
+
+val token_headers : Openapi_oauth2.token -> (string * string) list
+(** [token_headers t] sends the token [t] as Shopify wants it:
+    [[("X-Shopify-Access-Token", t.access_token)]]. *)
+
+(** {1 Requests} *)
+
 val path : string
 (** The path of the GraphQL endpoint, relative to the base URL:
     ["/graphql.json"]. *)
