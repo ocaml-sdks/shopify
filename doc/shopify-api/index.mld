@@ -1,0 +1,39 @@
+{0 shopify-api}
+
+Typed queries to Shopify's Admin API, a GraphQL API. A query is built
+from the modules of {!Shopify_graphql}, one per type of the API, and a
+runner sends it to a shop:
+{{:https://ocaml-sdks.github.io/shopify/shopify-api-lwt/index.html}shopify-api-lwt},
+{{:https://ocaml-sdks.github.io/shopify/shopify-api-eio/index.html}shopify-api-eio} or
+{{:https://ocaml-sdks.github.io/shopify/shopify-api-async/index.html}shopify-api-async}.
+
+{[
+let titles client =
+  let module S = Shopify_graphql in
+  Shopify_lwt.Graphql.query client (S.Query.products ~first:10 (S.Connection.nodes S.Product.title))
+]}
+
+{1 Where to start}
+
+{ul
+{- {{:https://github.com/ocaml-sdks/shopify#readme}The README}: installing, a first query,
+   pages, mutations, rate limits and bulk queries.}
+{- {!Shopify_graphql}, in the library [shopify-api.graphql]: the types
+   of the part of the API that the bindings cover, such as
+   {!Shopify_graphql.Product}, {!Shopify_graphql.Order} and
+   {!Shopify_graphql.Customer}, and the roots {!Shopify_graphql.Query}
+   and {!Shopify_graphql.Mutation}.}
+{- {!Shopify_api}: the API's settings, the cost of a query, and the
+   parts of a bulk query.}}
+
+{1 The packages}
+
+{ul
+{- shopify-api, this package: the types of the API and its settings,
+   with no I/O.}
+{- {{:https://ocaml-sdks.github.io/shopify/shopify-api-lwt/index.html}shopify-api-lwt},
+   {{:https://ocaml-sdks.github.io/shopify/shopify-api-eio/index.html}shopify-api-eio} and
+   {{:https://ocaml-sdks.github.io/shopify/shopify-api-async/index.html}shopify-api-async}: the runners,
+   which send queries with Lwt, Eio or Async, and run bulk queries.}}
+
+{!modules: Shopify_api Shopify_graphql}

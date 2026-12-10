@@ -1,0 +1,23 @@
+; Queries and bulk queries through each runner, against a local stand-in
+; for a shop (server.py): run.sh starts it and compares the outputs with
+; expected.txt. No shop and no network needed.
+(library
+ (name local_check_common)
+ (modules common)
+ (wrapped false)
+ (libraries shopify_api shopify_graphql graphql-select openapi-runtime.runner jsont))
+
+(executable
+ (name check_lwt)
+ (modules check_lwt)
+ (libraries local_check_common shopify_lwt openapi-lwt-curl openapi-runtime openapi-runtime.runner jsont lwt lwt.unix unix))
+
+(executable
+ (name check_eio)
+ (modules check_eio)
+ (libraries local_check_common shopify_eio openapi-eio openapi-runtime openapi-runtime.runner jsont eio eio_main unix))
+
+(executable
+ (name check_async)
+ (modules check_async)
+ (libraries local_check_common shopify_async openapi-runtime openapi-runtime.runner jsont async async_unix core_unix))

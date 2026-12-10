@@ -1,0 +1,23 @@
+base_url
+  "my-store"                   https://my-store.myshopify.com/admin/api/2026-10
+  "my-store.myshopify.com"     https://my-store.myshopify.com/admin/api/2026-10
+  " my-store "                 https://my-store.myshopify.com/admin/api/2026-10
+  "My Store"                   Invalid_argument: Shopify_api.base_url: not a shop: My Store
+  ""                           Invalid_argument: Shopify_api.base_url: not a shop: 
+  "https://my-store.myshopify.com" Invalid_argument: Shopify_api.base_url: not a shop: https://my-store.myshopify.com
+  "my-store.myshopify.com/"    Invalid_argument: Shopify_api.base_url: not a shop: my-store.myshopify.com/
+  ".myshopify.com"             Invalid_argument: Shopify_api.base_url: not a shop: .myshopify.com
+  with a version            https://my-store.myshopify.com/admin/api/2027-01
+cost
+  throttled                  requested 50, available 10 of 2000, 100 a second; wait 0.40 s
+  enough left                requested 50, available 1000 of 2000, 100 a second; wait none
+  more than a bucket         requested 3000, available 0 of 2000, 100 a second; wait none
+  none                       none
+  not JSON                   none
+classify
+  throttled                  Rate_limit (delay 0.40 s, minimum none)
+  throttled, no cost         Rate_limit (delay none, minimum none)
+  max cost exceeded          Fail
+  an error                   Fail
+  429                        Rate_limit (delay none, minimum none)
+  503                        Retry (delay none, safe false)

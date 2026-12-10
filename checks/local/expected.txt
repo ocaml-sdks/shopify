@@ -1,0 +1,10 @@
+shop                                   Test shop, EUR
+products count                         3
+products, every page                   Red shirt, Blue shirt, Green hat
+throttled once                         Test shop, EUR, waited for the bucket
+too costly                             rejected: Query cost is 2003, which exceeds the single query max cost limit (1000). (MAX_COST_EXCEEDED), requests: 1
+a wrong token                          request failed: HTTP 401: [API] Invalid API key or access token (unrecognized login or wrong password)
+bulk query                             5 lines: 2 products, 3 variants
+bulk query without results             0 lines: 0 products, 0 variants
+bulk query that fails                  the bulk operation failed (INTERNAL_SERVER_ERROR)
+bulk query refused                     the bulk query was refused: query: Invalid bulk query: Field 'invalid' doesn't exist

@@ -1,0 +1,307 @@
+# OCaml bindings for Shopify's Admin API
+
+This repository lets you use Shopify's Admin API from OCaml. The Admin
+API is a GraphQL API: a query names the fields it wants, and the answer
+has those fields and no others. Here, queries are OCaml values:
+
+- **Typed queries and mutations**, built from the modules of
+  `Shopify_graphql`, one per type of the API, such as `Product`, `Order`
+  or `Customer`, generated from Shopify's schema with its documentation.
+  A query's result has the type of the fields it asks for, and a field
+  that the schema lets be `null` is an option.
+- **Pages** of a connection followed for you, and **bulk queries**, which
+  Shopify runs in the background over all the objects of a shop.
+- **Rate limits** handled as Shopify asks: a throttled query waits until
+  the shop's bucket of points holds its cost again, then is sent again.
+
+One client sends them, with Lwt, Eio or Async, natively or, with Lwt, in
+JavaScript and WebAssembly.
+
+The bindings cover the part of the API that most apps use: the shop,
+products and collections, orders and fulfillments, customers, inventory
+and locations, metafields, webhook subscriptions and bulk operations. The
+whole schema would take half an hour to compile. [Binding more of the
+API](#binding-more-of-the-api) shows how to generate another part.
+
+The generators, the runtime and the runners are separate projects,
+[openapi-gen](https://github.com/ocaml-sdks/openapi-gen) and
+[graphql-gen](https://github.com/ocaml-sdks/graphql-gen).
+
+## Getting started
+
+The packages are not released yet. Pin them from this repository and
+from the generators':
+
+<!-- $MDX skip -->
+```sh
+opam pin add -n git+https://github.com/ocaml-sdks/openapi-gen.git
+opam pin add -n git+https://github.com/ocaml-sdks/graphql-gen.git
+opam pin add -n git+https://github.com/ocaml-sdks/shopify.git
+opam install shopify-api-lwt openapi-lwt-curl
+```
+
+You need a shop, such as a development store, and an access token of
+an app installed in it, with the access scopes that your queries need,
+such as `read_products`. For a script, make the store and the app in
+Shopify's [Dev Dashboard](https://dev.shopify.com), give the app its
+scopes in a version that you release, install it on the store, and get
+a token from the app's client ID and secret, with a
+[client credentials grant](https://shopify.dev/docs/apps/build/authentication-authorization/client-credentials-grant):
+
+<!-- $MDX skip -->
+```sh
+curl -X POST "https://$SHOP.myshopify.com/admin/oauth/access_token" \
+  -d grant_type=client_credentials \
+  --data-urlencode "client_id=$CLIENT_ID" --data-urlencode "client_secret=$CLIENT_SECRET"
+```
+
+The answer's `access_token` lasts 24 hours; the same request gives a new
+one.
+
+### A first query
+
+This program prints the name of the shop and the titles of its first
+products. Its `dune` file:
+
+<!-- $MDX skip -->
+```dune
+(executable
+ (name main)
+ (libraries shopify-api shopify-api-lwt graphql-select graphql-select-openapi openapi-lwt-curl lwt.unix))
+```
+
+and `main.ml`:
+
+```ocaml
+module S = Shopify_graphql
+
+let query =
+  let open Graphql_select.Selection in
+  let+ shop = S.Query.shop S.Shop.name
+  and+ titles = S.Query.products ~first:10 (S.Connection.nodes S.Product.title) in
+  (shop, titles)
+
+let () =
+  let client = Shopify_lwt.Client.from_env () in
+  match Lwt_main.run (Shopify_lwt.Graphql.query client query) with
+  | Ok (shop, titles) ->
+      print_endline shop;
+      List.iter (Printf.printf "- %s\n") titles
+  | Error e -> Format.eprintf "%a@." Graphql_select_openapi.pp_failure e
+```
+
+`let+` and `and+` put fields together into one query, sent as one
+request, and their results into one value. `Shopify_lwt.Graphql.query`
+sends it to the shop's endpoint and gives `Ok` with the data, or `Error`
+when the request fails or the API rejects the query.
+
+`Client.from_env` reads the shop in `SHOPIFY_SHOP`, such as `my-store`
+for `my-store.myshopify.com`, and the token in `SHOPIFY_ACCESS_TOKEN`.
+Set `SHOPIFY_LOG=debug` to see each request on stderr, without the
+token.
+
+### What a query gives
+
+A query's result follows the schema. `Product.title` is a `string`, but
+a product's `featuredMedia` may be `null`, so it gives an option. Amounts
+are strings of digits, with a type of their own, since a float would
+round them: `Money`, `Decimal`. Here, the lowest price of each product,
+with its currency:
+
+```ocaml
+let prices =
+  let open Graphql_select.Selection in
+  let price =
+    let+ (S.Types.Decimal amount) = S.Money_v2.amount
+    and+ currency = S.Money_v2.currency_code in
+    amount ^ " " ^ S.Currency_code.to_string currency
+  in
+  S.Query.products ~first:20
+    (S.Connection.nodes
+       (let+ title = S.Product.title
+        and+ price = S.Product.price_range_v2 (S.Product_price_range_v2.min_variant_price price) in
+        (title, price)))
+```
+
+Enums, such as a currency or an order's status, are polymorphic
+variants, with a case `` `Unknown `` for the values that Shopify adds
+after the bindings were generated.
+
+### Every page
+
+A connection gives a page of nodes at a time, at most 250. The variant
+of a connection field ending in `_paged` gives a page that knows how to
+ask for the next one, and `Graphql.drain` asks for them all:
+
+```ocaml
+let all_titles client =
+  let open Lwt.Syntax in
+  let* first = Shopify_lwt.Graphql.query client (S.Query.products_paged ~first:100 S.Product.title) in
+  match first with
+  | Ok page -> Shopify_lwt.Graphql.drain client page
+  | Error e -> Lwt.return (Error e)
+```
+
+For many objects, a bulk query is better: see below.
+
+### Mutations
+
+A mutation changes something, such as creating a product. Its input is
+built with the `make` function of an input type. A mutation answers
+with what it changed and with `userErrors`, the reasons it refused the
+change, such as a title missing. These are data, not failures: read
+them.
+
+```ocaml
+let create_product client title =
+  let open Graphql_select.Selection in
+  let mutation =
+    S.Mutation.product_create
+      ~product:(S.Product_create_input.make ~title ~status:`DRAFT ())
+      (let+ id = S.Product_create_payload.product S.Product.id
+       and+ errors = S.Product_create_payload.user_errors S.User_error.message in
+       (id, errors))
+  in
+  Lwt.map
+    (function
+      | Ok (Some (Some id, [])) -> Ok (Graphql_select.Id.to_string id)
+      | Ok (Some (_, errors)) -> Error (String.concat "; " errors)
+      | Ok None -> Error "no answer"
+      | Error e -> Error (Format.asprintf "%a" Graphql_select_openapi.pp_failure e))
+    (Shopify_lwt.Graphql.mutation client mutation)
+```
+
+A query is sent again after a network error or a 5xx. A mutation is not,
+since it may have been done already.
+
+### Rate limits
+
+Shopify limits queries by cost rather than by number. Each app has a
+bucket of points in each shop, such as 2,000 points refilled at 100
+points a second; a query costs points by the objects it may return. When
+the bucket does not hold a query's cost, Shopify answers that the query
+is throttled. The client then waits until the bucket holds the cost
+again, as the cost that the answer reports says, or else a second, and
+sends the query again.
+
+A query that costs more than 1,000 points, whatever the bucket, fails
+with the code `MAX_COST_EXCEEDED`: ask for fewer nodes at a time, or use
+a bulk query. `Shopify_api.Cost.of_body` reads a response's cost.
+
+### Bulk queries
+
+A bulk query runs over all the objects of a shop, without pages and
+without a cost limit: all its products with their variants, all its
+orders. Shopify runs it in the background and writes the results to a
+file of [JSON Lines](https://jsonlines.org/), one object per line.
+`bulk_query` starts it, waits for it, and reads the file as it comes:
+
+```ocaml
+let count_variants client =
+  let query = {|{ products { edges { node { id title variants { edges { node { id sku } } } } } } }|} in
+  let is_variant line =
+    match Jsont.Json.decode Jsont.(Object.map Fun.id |> Object.opt_mem "__parentId" string ~enc:Fun.id |> Object.skip_unknown |> Object.finish) line with
+    | Ok (Some _) -> true
+    | _ -> false
+  in
+  Shopify_lwt.bulk_query client query Jsont.json (fun n line -> Lwt.return (if is_variant line then n + 1 else n)) 0
+```
+
+An app made in the Dev Dashboard must enable bulk queries first, in its
+settings, under *Access requests*, or Shopify denies them; that lapses
+after 31 days without one. The query is a document written by hand, since it runs over whole
+connections without `first`. Each line is an object: a node of a nested
+connection, such as a variant, comes after its parent, which its
+`__parentId` names. `bulk_query` gives `Error` if Shopify refuses the
+query or the operation fails; `Shopify_api.Bulk.pp_failure` prints why.
+
+### With Eio or Async
+
+`shopify-api-eio` and `shopify-api-async` have the same functions, in
+`Shopify_eio` and `Shopify_async`. With Eio, a client needs the network
+and a clock:
+
+```ocaml
+let eio_shop () =
+  Eio_main.run @@ fun env ->
+  let conn = Openapi_eio.make ~net:(Eio.Stdenv.net env) ~clock:(Eio.Stdenv.clock env) () in
+  let client = Shopify_eio.Client.from_env conn in
+  match Shopify_eio.Graphql.query client (S.Query.shop S.Shop.name) with
+  | Ok name -> print_endline name
+  | Error e -> Format.eprintf "%a@." Graphql_select_openapi.pp_failure e
+```
+
+### API versions
+
+Shopify publishes a version of the API each quarter, named after it,
+such as `2026-10`, and supports each for a year at least. The bindings
+are generated from one version, `Shopify_api.version`, which each
+request names in its URL. A request that names a version no longer
+supported is answered by the oldest one that is, which may differ from
+the bindings: update the bindings at least once a year.
+
+## The packages
+
+| Package | What it has |
+|---|---|
+| `shopify-api` | `Shopify_graphql`, in `shopify-api.graphql`: the types of the API, for typed queries. `Shopify_api`: the API's settings, its rate limits, and the parts of a bulk query |
+| `shopify-api-lwt` | The runner for Lwt: link `openapi-lwt-curl` or `openapi-lwt-cohttp` natively, or `openapi-lwt-js` in JavaScript |
+| `shopify-api-eio` | The runner for Eio (OCaml 5.1 or later) |
+| `shopify-api-async` | The runner for Async (OCaml 5.1 or later) |
+
+## Binding more of the API
+
+`graphql/` is generated from Shopify's schema, `gen/spec/admin.json`,
+keeping the types that the list `gen/shopify.keep` reaches: a type per
+line, followed by the fields it keeps. To bind a field that is missing,
+add it there and run `gen/gen-api.sh`.
+
+A program can also have bindings of its own, for another part of the
+API, made with graphql-gen and a keep list of its own:
+
+<!-- $MDX skip -->
+```sh
+graphql-gen --profile shopify --keep my.keep gen/spec/admin.json my_shopify/
+```
+
+The `shopify` profile maps Shopify's custom scalars: dates and times are
+Ptime values, and `Money`, `Decimal` and `UnsignedInt64` keep their
+digits as strings.
+
+## Working on the bindings
+
+- `gen/gen-api.sh` regenerates `graphql/` and `api/version.ml`.
+- `gen/update-spec.sh [VERSION]` fetches the schema of a version from
+  shopify.dev, which needs no shop, and regenerates the bindings. A
+  workflow runs it each quarter, and opens a pull request when the
+  schema changed. Moving to a newer version is a decision to take by
+  hand.
+
+Development uses checkouts of openapi-gen and graphql-gen, linked as
+`openapi-gen` and `graphql-gen`:
+
+<!-- $MDX skip -->
+```sh
+git clone https://github.com/ocaml-sdks/openapi-gen.git ../openapi-gen
+git clone https://github.com/ocaml-sdks/graphql-gen.git ../graphql-gen
+ln -s ../openapi-gen openapi-gen
+ln -s ../graphql-gen graphql-gen
+dune build
+```
+
+The checks:
+
+- `checks/local/run.sh` sends queries, a throttled query and bulk
+  queries through the three runners to a local stand-in for a shop, with
+  no shop and no network.
+- `checks/live/check.exe` reads a shop: its currency, its products page
+  by page, and a bulk query of its products. It changes no data, but
+  starts one bulk operation in the shop. It needs
+  `SHOPIFY_SHOP` and `SHOPIFY_ACCESS_TOKEN`, with the scope
+  `read_products`, and an app that has enabled bulk queries.
+
+## License
+
+ISC, for the code of this repository. Shopify's schema, in `gen/spec/`,
+and the documentation that the bindings copy from it are Shopify's; see
+[gen/spec/README.md](gen/spec/README.md).

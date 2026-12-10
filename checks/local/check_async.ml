@@ -1,0 +1,41 @@
+(* checks/local with Shopify_async. *)
+
+open Async
+open Common
+module G = Shopify_async.Graphql
+
+let hits name =
+  let base = Stdlib.Option.get (Stdlib.Sys.getenv_opt "SHOPIFY_CHECK_SERVER") in
+  let client = Shopify_async.Client.make ~base_url:base (Openapi_runner.Headers []) in
+  Shopify_async.run client (Openapi_runtime.make ~meth:`GET ~path:("/hits/" ^ name) ~response:Openapi_runtime.Text ())
+
+let main () =
+  let client = Shopify_async.Client.from_env () in
+  let bulk query =
+    Shopify_async.bulk_query ~backoff client query Jsont.json (fun acc l -> return (l :: acc)) [] >>| function
+    | Ok l -> bulk_lines (List.rev l)
+    | Error e -> failure e
+  in
+  G.query client shop >>= fun r ->
+  line "shop" (show shop_line r);
+  G.query client product_count >>= fun r ->
+  line "products count" (show count_line r);
+  (G.query client products >>= function Ok page -> G.drain client page | Error e -> return (Error e)) >>= fun r ->
+  line "products, every page" (show (String.concat ", ") r);
+  let start = Core_unix.gettimeofday () in
+  G.query ~operation_name:"throttled_async" client shop >>= fun r ->
+  line "throttled once" (show (fun s -> shop_line s ^ ", " ^ waited ~start ~stop:(Core_unix.gettimeofday ())) r);
+  G.query ~operation_name:"too_costly_async" client shop >>= fun r ->
+  hits "too_costly_async" >>= fun n ->
+  line "too costly" (show shop_line r ^ ", requests: " ^ n);
+  G.query (Shopify_async.Client.make wrong_token) shop >>= fun r ->
+  line "a wrong token" (show shop_line r);
+  bulk "{ products { edges { node { id title variants { edges { node { id title } } } } } } }" >>= fun s ->
+  line "bulk query" s;
+  bulk "{ nothing }" >>= fun s ->
+  line "bulk query without results" s;
+  bulk "{ orders { edges { node { id } } } }" >>= fun s ->
+  line "bulk query that fails" s;
+  bulk "{ invalid }" >>| fun s -> line "bulk query refused" s
+
+let () = Thread_safe.block_on_async_exn main

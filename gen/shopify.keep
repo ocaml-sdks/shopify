@@ -1,0 +1,68 @@
+# The part of Shopify's Admin API that shopify-api binds (gen/gen-api.sh):
+# a type per line, then the fields it keeps; a type not named keeps all
+# its fields. graphql-gen writes the types that these fields reach. To
+# bind more, add fields here, or run graphql-gen with a keep list of your
+# own (README.md).
+
+# The roots.
+QueryRoot shop node nodes product products productByIdentifier productVariant productVariants collection collections order orders fulfillment fulfillmentOrder fulfillmentOrders customer customers inventoryItem inventoryItems inventoryLevel location locations metafieldDefinitions webhookSubscription webhookSubscriptions bulkOperation productsCount ordersCount customersCount
+Mutation productCreate productUpdate productDelete productVariantsBulkCreate productVariantsBulkUpdate productVariantsBulkDelete collectionCreate collectionUpdate collectionDelete orderUpdate orderCancel orderClose orderOpen orderMarkAsPaid fulfillmentCreate fulfillmentCancel fulfillmentTrackingInfoUpdate customerCreate customerUpdate customerDelete inventoryAdjustQuantities inventorySetQuantities inventoryActivate metafieldsSet metafieldsDelete webhookSubscriptionCreate webhookSubscriptionUpdate webhookSubscriptionDelete bulkOperationRunQuery bulkOperationRunMutation bulkOperationCancel stagedUploadsCreate tagsAdd tagsRemove
+
+# The shop.
+Shop id name email myshopifyDomain primaryDomain url currencyCode ianaTimezone plan createdAt updatedAt
+Domain id host url sslEnabled
+ShopPlan publicDisplayName partnerDevelopment shopifyPlus
+
+# Products and collections.
+Product id handle title status vendor productType tags description descriptionHtml createdAt updatedAt publishedAt totalInventory tracksInventory options variants variantsCount collections metafield metafields priceRangeV2 featuredMedia onlineStoreUrl seo
+ProductVariant id title sku price compareAtPrice inventoryQuantity inventoryPolicy inventoryItem position selectedOptions product taxable availableForSale createdAt updatedAt metafield metafields displayName
+Collection id handle title description descriptionHtml sortOrder updatedAt products productsCount metafield metafields seo image templateSuffix
+Image id url altText width height
+Media id alt mediaContentType status preview
+MediaPreviewImage image status
+SEO title description
+ProductOption id name position values optionValues
+ProductOptionValue id name hasVariants
+ProductPriceRangeV2 minVariantPrice maxVariantPrice
+SelectedOption name value
+
+# Orders and fulfillments.
+Order id name number email phone note tags createdAt updatedAt processedAt closedAt cancelledAt cancelReason confirmed closed test displayFinancialStatus displayFulfillmentStatus currencyCode presentmentCurrencyCode subtotalPriceSet totalPriceSet totalTaxSet totalDiscountsSet totalShippingPriceSet totalRefundedSet totalOutstandingSet currentTotalPriceSet customer billingAddress shippingAddress lineItems fulfillments fulfillmentOrders shippingLine metafield metafields taxLines fullyPaid unpaid requiresShipping
+LineItem id name title sku quantity currentQuantity unfulfilledQuantity variant product originalUnitPriceSet discountedUnitPriceSet originalTotalSet discountedTotalSet requiresShipping taxable vendor variantTitle customAttributes taxLines
+Fulfillment id name status displayStatus createdAt updatedAt deliveredAt estimatedDeliveryAt inTransitAt location order trackingInfo fulfillmentLineItems totalQuantity
+FulfillmentLineItem id lineItem quantity
+FulfillmentOrder id status requestStatus order orderId orderName assignedLocation destination lineItems fulfillAt fulfillBy createdAt updatedAt supportedActions
+FulfillmentOrderLineItem id totalQuantity remainingQuantity sku productTitle variantTitle lineItem variant
+FulfillmentOrderAssignedLocation name location address1 address2 city province zip countryCode phone
+FulfillmentOrderDestination id firstName lastName company address1 address2 city province zip countryCode phone email
+TaxLine title rate ratePercentage priceSet
+ShippingLine id title code source originalPriceSet discountedPriceSet
+FulfillmentTrackingInfo company number url
+Attribute key value
+
+# Customers.
+Customer id firstName lastName displayName defaultEmailAddress defaultPhoneNumber defaultAddress addressesV2 note tags state verifiedEmail taxExempt numberOfOrders amountSpent createdAt updatedAt orders metafield metafields locale lastOrder
+CustomerEmailAddress emailAddress marketingState
+CustomerPhoneNumber phoneNumber
+MailingAddress id firstName lastName name company address1 address2 city province provinceCode zip country countryCodeV2 phone formatted
+
+# Inventory and locations.
+InventoryItem id sku tracked requiresShipping unitCost countryCodeOfOrigin harmonizedSystemCode inventoryLevel inventoryLevels variants createdAt updatedAt
+InventoryLevel id isActive item location quantities createdAt updatedAt
+InventoryQuantity name quantity updatedAt
+Location id name isActive address fulfillsOnlineOrders shipsInventory hasActiveInventory inventoryLevel inventoryLevels metafield metafields createdAt updatedAt
+LocationAddress address1 address2 city province provinceCode zip country countryCode phone formatted
+InventoryAdjustmentGroup id createdAt reason referenceDocumentUri changes
+InventoryChange name delta quantityAfterChange ledgerDocumentUri item location
+
+# Metafields, webhook subscriptions and bulk operations.
+Metafield id namespace key type value jsonValue ownerType createdAt updatedAt compareDigest
+MetafieldDefinition id name namespace key description type ownerType pinnedPosition
+MetafieldDefinitionType name category
+WebhookSubscription id topic uri format filter includeFields metafieldNamespaces createdAt updatedAt name
+BulkOperation id status errorCode type query url partialDataUrl objectCount rootObjectCount fileSize createdAt completedAt
+
+# Amounts and counts.
+Count count precision
+MoneyBag shopMoney presentmentMoney
+MoneyV2 amount currencyCode

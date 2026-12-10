@@ -1,0 +1,8 @@
+{0 shopify-api-async}
+
+Send queries to Shopify's Admin API with Async: typed queries and
+mutations, pages, and bulk queries, with the shop's URL, its access
+token, and retry rules that wait out the query cost's limit. See
+{!Shopify_async} and the {{:https://github.com/ocaml-sdks/shopify#readme}README}.
+
+{!modules: Shopify_async}

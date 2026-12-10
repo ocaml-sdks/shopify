@@ -1,0 +1,43 @@
+(* checks/local with Shopify_lwt and libcurl. *)
+
+open Common
+open Lwt.Syntax
+module G = Shopify_lwt.Graphql
+
+let hits name =
+  let base = Option.get (Sys.getenv_opt "SHOPIFY_CHECK_SERVER") in
+  let client = Shopify_lwt.Client.make ~base_url:base (Openapi_runner.Headers []) in
+  Shopify_lwt.run client (Openapi_runtime.make ~meth:`GET ~path:("/hits/" ^ name) ~response:Openapi_runtime.Text ())
+
+let bulk client query =
+  Lwt.map
+    (function Ok l -> bulk_lines (List.rev l) | Error e -> failure e)
+    (Shopify_lwt.bulk_query ~backoff client query Jsont.json (fun acc l -> Lwt.return (l :: acc)) [])
+
+let () =
+  let client = Shopify_lwt.Client.from_env () in
+  Lwt_main.run
+    (let* r = G.query client shop in
+     line "shop" (show shop_line r);
+     let* r = G.query client product_count in
+     line "products count" (show count_line r);
+     let* r = G.query client products in
+     let* r = match r with Ok page -> G.drain client page | Error e -> Lwt.return (Error e) in
+     line "products, every page" (show (String.concat ", ") r);
+     let start = Unix.gettimeofday () in
+     let* r = G.query ~operation_name:"throttled_lwt" client shop in
+     line "throttled once" (show (fun s -> shop_line s ^ ", " ^ waited ~start ~stop:(Unix.gettimeofday ())) r);
+     let* r = G.query ~operation_name:"too_costly_lwt" client shop in
+     let* n = hits "too_costly_lwt" in
+     line "too costly" (show shop_line r ^ ", requests: " ^ n);
+     let* r = G.query (Shopify_lwt.Client.make wrong_token) shop in
+     line "a wrong token" (show shop_line r);
+     let* s = bulk client "{ products { edges { node { id title variants { edges { node { id title } } } } } } }" in
+     line "bulk query" s;
+     let* s = bulk client "{ nothing }" in
+     line "bulk query without results" s;
+     let* s = bulk client "{ orders { edges { node { id } } } }" in
+     line "bulk query that fails" s;
+     let* s = bulk client "{ invalid }" in
+     line "bulk query refused" s;
+     Lwt.return_unit)

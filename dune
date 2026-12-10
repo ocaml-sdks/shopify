@@ -1,0 +1,3 @@
+; graphql-gen's checkout for development (see README.md), without its own
+; openapi-gen link and its checks.
+(subdir graphql-gen (dirs :standard \ openapi-gen checks))

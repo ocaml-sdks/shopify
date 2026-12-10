@@ -1,0 +1,6 @@
+; Shopify's Admin API: its settings for openapi-gen's runners, typed
+; queries sent to a shop's endpoint, and the parts of a bulk query.
+(library
+ (name shopify_api)
+ (public_name shopify-api)
+ (libraries shopify_graphql openapi-runtime openapi-runtime.runner graphql-select graphql-select-openapi jsont jsont.bytesrw))

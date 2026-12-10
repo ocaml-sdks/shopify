@@ -1,0 +1,5 @@
+; Shopify's Admin API with openapi-lwt (a virtual library): link with openapi-lwt-curl, openapi-lwt-cohttp, or openapi-lwt-js (fetch, for js_of_ocaml / wasm_of_ocaml).
+(library
+ (name shopify_lwt)
+ (public_name shopify-api-lwt)
+ (libraries shopify_api shopify_graphql openapi-runtime openapi-runtime.runner openapi-lwt graphql-select graphql-select-openapi jsont lwt))

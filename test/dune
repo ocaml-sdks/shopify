@@ -1,0 +1,6 @@
+; Offline tests, without the network: the shop's URL, the cost of a
+; query, and the verdicts of the retry rules.
+(test
+ (name test_api)
+ (package shopify-api)
+ (libraries shopify_api openapi-runtime.runner))

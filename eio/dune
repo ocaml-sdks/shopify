@@ -1,0 +1,5 @@
+; Shopify's Admin API with openapi-eio (cohttp-eio, TLS from tls-eio).
+(library
+ (name shopify_eio)
+ (public_name shopify-api-eio)
+ (libraries shopify_api shopify_graphql openapi-runtime openapi-runtime.runner openapi-eio graphql-select graphql-select-openapi jsont eio))

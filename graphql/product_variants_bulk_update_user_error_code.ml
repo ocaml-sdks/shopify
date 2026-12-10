@@ -1,0 +1,150 @@
+(** The enum [ProductVariantsBulkUpdateUserErrorCode].
+
+Possible error codes that can be returned by [ProductVariantsBulkUpdateUserError].
+
+{ul
+ {- [`INVALID_INPUT]: Input is invalid.}
+ {- [`CANNOT_SPECIFY_BOTH]: Mutually exclusive input fields provided.}
+ {- [`MUST_SPECIFY_ONE_OF_PAIR]: Mandatory field input field missing.}
+ {- [`OPTION_VALUE_NAME_TOO_LONG]: Option value name is too long.}
+ {- [`PRODUCT_DOES_NOT_EXIST]: Product does not exist.}
+ {- [`PRODUCT_VARIANT_ID_MISSING]: Product variant is missing ID attribute.}
+ {- [`PRODUCT_VARIANT_DOES_NOT_EXIST]: Product variant does not exist.}
+ {- [`OPTION_DOES_NOT_EXIST]: Option does not exist.}
+ {- [`OPTION_VALUE_DOES_NOT_EXIST]: Option value does not exist.}
+ {- [`MUST_BE_FOR_THIS_PRODUCT]: Input must be for this product.}
+ {- [`NOT_DEFINED_FOR_SHOP]: Input is not defined for this shop.}
+ {- [`PRODUCT_SUSPENDED]: Product is suspended.}
+ {- [`NO_INVENTORY_QUANTITIES_ON_VARIANTS_UPDATE]: Inventory quantities can only be provided during create. To update inventory for existing variants, use inventoryAdjustQuantities.}
+ {- [`VARIANT_ALREADY_EXISTS]: The variant already exists.}
+ {- [`GREATER_THAN_OR_EQUAL_TO]: The price of the variant must be greater than or equal to zero.}
+ {- [`NEED_TO_ADD_OPTION_VALUES]: Variant options are not enough.}
+ {- [`OPTION_VALUES_FOR_NUMBER_OF_UNKNOWN_OPTIONS]: Variant options are more than the product options.}
+ {- [`SUBSCRIPTION_VIOLATION]: You reached the limit of available SKUs in your current plan.}
+ {- [`NO_INVENTORY_QUANTITES_DURING_UPDATE]: Inventory quantities cannot be provided during update.}
+ {- [`NEGATIVE_PRICE_VALUE]: Price cannot take a negative value.}
+ {- [`LOCAL_CURRENCY_GIFT_CARD_PRICE_MUST_BE_ZERO]: Price must be 0 for variants of products with a gift card issuance currency.}
+ {- [`BLANK]: The input value is blank.}
+ {- [`TOO_SHORT]: The input value is too short.}
+ {- [`TOO_LONG]: The input value is too long.}
+ {- [`INVALID_VALUE]: Metafield value is invalid.}
+ {- [`CANNOT_SET_NAME_FOR_LINKED_OPTION_VALUE]: Cannot set name for an option value linked to a metafield.}
+ {- [`UNSUPPORTED_COMBINED_LISTING_PARENT_OPERATION]: Operation is not supported for a combined listing parent product.}
+ {- [`INVENTORY_QUANTITIES_LIMIT_EXCEEDED]: Inventory quantity input exceeds the limit of 50000. Consider using separate [inventorySetQuantities] mutations.}
+ {- [`INCOMPATIBLE_BARCODE_FIELDS]: Cannot provide both 'barcode' and 'barcodes' for the same variant.}
+ {- [`BLANK_BARCODE_VALUE]: Barcode value cannot be blank.}
+ {- [`TOO_MANY_BARCODES]: Can only specify a maximum of 20 barcodes per variant.}
+ {- [`BARCODE_VALUE_TOO_LONG]: Barcode value is too long.}
+ {- [`DUPLICATE_BARCODE_VALUE]: Duplicate barcode value within the same variant.}
+ {- [`INVALID_BARCODE_TYPE]: Barcode type is not supported. Allowed barcode types are: upc, ean, isbn, gtin, asin, ns-pid.}
+ {- [`INVALID_BARCODE_SEPARATORS]: Barcode value contains invalid spaces or hyphens for its type.}
+ {- [`INVALID_BARCODE_LENGTH]: Barcode value has an invalid length for its type.}
+ {- [`INVALID_BARCODE_PREFIX]: Barcode value has an invalid prefix for its type.}
+ {- [`INVALID_BARCODE_CHARACTERS]: Barcode value contains invalid characters for its type.}
+ {- [`BARCODE_CHECKSUM_VALIDATION_FAILED]: Barcode checksum validation failed.}} *)
+
+type t = Types.product_variants_bulk_update_user_error_code
+
+let to_string : t -> string = function
+  | `INVALID_INPUT -> "INVALID_INPUT"
+  | `CANNOT_SPECIFY_BOTH -> "CANNOT_SPECIFY_BOTH"
+  | `MUST_SPECIFY_ONE_OF_PAIR -> "MUST_SPECIFY_ONE_OF_PAIR"
+  | `OPTION_VALUE_NAME_TOO_LONG -> "OPTION_VALUE_NAME_TOO_LONG"
+  | `PRODUCT_DOES_NOT_EXIST -> "PRODUCT_DOES_NOT_EXIST"
+  | `PRODUCT_VARIANT_ID_MISSING -> "PRODUCT_VARIANT_ID_MISSING"
+  | `PRODUCT_VARIANT_DOES_NOT_EXIST -> "PRODUCT_VARIANT_DOES_NOT_EXIST"
+  | `OPTION_DOES_NOT_EXIST -> "OPTION_DOES_NOT_EXIST"
+  | `OPTION_VALUE_DOES_NOT_EXIST -> "OPTION_VALUE_DOES_NOT_EXIST"
+  | `MUST_BE_FOR_THIS_PRODUCT -> "MUST_BE_FOR_THIS_PRODUCT"
+  | `NOT_DEFINED_FOR_SHOP -> "NOT_DEFINED_FOR_SHOP"
+  | `PRODUCT_SUSPENDED -> "PRODUCT_SUSPENDED"
+  | `NO_INVENTORY_QUANTITIES_ON_VARIANTS_UPDATE ->
+      "NO_INVENTORY_QUANTITIES_ON_VARIANTS_UPDATE"
+  | `VARIANT_ALREADY_EXISTS -> "VARIANT_ALREADY_EXISTS"
+  | `GREATER_THAN_OR_EQUAL_TO -> "GREATER_THAN_OR_EQUAL_TO"
+  | `NEED_TO_ADD_OPTION_VALUES -> "NEED_TO_ADD_OPTION_VALUES"
+  | `OPTION_VALUES_FOR_NUMBER_OF_UNKNOWN_OPTIONS ->
+      "OPTION_VALUES_FOR_NUMBER_OF_UNKNOWN_OPTIONS"
+  | `SUBSCRIPTION_VIOLATION -> "SUBSCRIPTION_VIOLATION"
+  | `NO_INVENTORY_QUANTITES_DURING_UPDATE ->
+      "NO_INVENTORY_QUANTITES_DURING_UPDATE"
+  | `NEGATIVE_PRICE_VALUE -> "NEGATIVE_PRICE_VALUE"
+  | `LOCAL_CURRENCY_GIFT_CARD_PRICE_MUST_BE_ZERO ->
+      "LOCAL_CURRENCY_GIFT_CARD_PRICE_MUST_BE_ZERO"
+  | `BLANK -> "BLANK"
+  | `TOO_SHORT -> "TOO_SHORT"
+  | `TOO_LONG -> "TOO_LONG"
+  | `INVALID_VALUE -> "INVALID_VALUE"
+  | `CANNOT_SET_NAME_FOR_LINKED_OPTION_VALUE ->
+      "CANNOT_SET_NAME_FOR_LINKED_OPTION_VALUE"
+  | `UNSUPPORTED_COMBINED_LISTING_PARENT_OPERATION ->
+      "UNSUPPORTED_COMBINED_LISTING_PARENT_OPERATION"
+  | `INVENTORY_QUANTITIES_LIMIT_EXCEEDED ->
+      "INVENTORY_QUANTITIES_LIMIT_EXCEEDED"
+  | `INCOMPATIBLE_BARCODE_FIELDS -> "INCOMPATIBLE_BARCODE_FIELDS"
+  | `BLANK_BARCODE_VALUE -> "BLANK_BARCODE_VALUE"
+  | `TOO_MANY_BARCODES -> "TOO_MANY_BARCODES"
+  | `BARCODE_VALUE_TOO_LONG -> "BARCODE_VALUE_TOO_LONG"
+  | `DUPLICATE_BARCODE_VALUE -> "DUPLICATE_BARCODE_VALUE"
+  | `INVALID_BARCODE_TYPE -> "INVALID_BARCODE_TYPE"
+  | `INVALID_BARCODE_SEPARATORS -> "INVALID_BARCODE_SEPARATORS"
+  | `INVALID_BARCODE_LENGTH -> "INVALID_BARCODE_LENGTH"
+  | `INVALID_BARCODE_PREFIX -> "INVALID_BARCODE_PREFIX"
+  | `INVALID_BARCODE_CHARACTERS -> "INVALID_BARCODE_CHARACTERS"
+  | `BARCODE_CHECKSUM_VALIDATION_FAILED -> "BARCODE_CHECKSUM_VALIDATION_FAILED"
+  | `Unknown s -> s
+
+let of_string : string -> t = function
+  | "INVALID_INPUT" -> `INVALID_INPUT
+  | "CANNOT_SPECIFY_BOTH" -> `CANNOT_SPECIFY_BOTH
+  | "MUST_SPECIFY_ONE_OF_PAIR" -> `MUST_SPECIFY_ONE_OF_PAIR
+  | "OPTION_VALUE_NAME_TOO_LONG" -> `OPTION_VALUE_NAME_TOO_LONG
+  | "PRODUCT_DOES_NOT_EXIST" -> `PRODUCT_DOES_NOT_EXIST
+  | "PRODUCT_VARIANT_ID_MISSING" -> `PRODUCT_VARIANT_ID_MISSING
+  | "PRODUCT_VARIANT_DOES_NOT_EXIST" -> `PRODUCT_VARIANT_DOES_NOT_EXIST
+  | "OPTION_DOES_NOT_EXIST" -> `OPTION_DOES_NOT_EXIST
+  | "OPTION_VALUE_DOES_NOT_EXIST" -> `OPTION_VALUE_DOES_NOT_EXIST
+  | "MUST_BE_FOR_THIS_PRODUCT" -> `MUST_BE_FOR_THIS_PRODUCT
+  | "NOT_DEFINED_FOR_SHOP" -> `NOT_DEFINED_FOR_SHOP
+  | "PRODUCT_SUSPENDED" -> `PRODUCT_SUSPENDED
+  | "NO_INVENTORY_QUANTITIES_ON_VARIANTS_UPDATE" ->
+      `NO_INVENTORY_QUANTITIES_ON_VARIANTS_UPDATE
+  | "VARIANT_ALREADY_EXISTS" -> `VARIANT_ALREADY_EXISTS
+  | "GREATER_THAN_OR_EQUAL_TO" -> `GREATER_THAN_OR_EQUAL_TO
+  | "NEED_TO_ADD_OPTION_VALUES" -> `NEED_TO_ADD_OPTION_VALUES
+  | "OPTION_VALUES_FOR_NUMBER_OF_UNKNOWN_OPTIONS" ->
+      `OPTION_VALUES_FOR_NUMBER_OF_UNKNOWN_OPTIONS
+  | "SUBSCRIPTION_VIOLATION" -> `SUBSCRIPTION_VIOLATION
+  | "NO_INVENTORY_QUANTITES_DURING_UPDATE" ->
+      `NO_INVENTORY_QUANTITES_DURING_UPDATE
+  | "NEGATIVE_PRICE_VALUE" -> `NEGATIVE_PRICE_VALUE
+  | "LOCAL_CURRENCY_GIFT_CARD_PRICE_MUST_BE_ZERO" ->
+      `LOCAL_CURRENCY_GIFT_CARD_PRICE_MUST_BE_ZERO
+  | "BLANK" -> `BLANK
+  | "TOO_SHORT" -> `TOO_SHORT
+  | "TOO_LONG" -> `TOO_LONG
+  | "INVALID_VALUE" -> `INVALID_VALUE
+  | "CANNOT_SET_NAME_FOR_LINKED_OPTION_VALUE" ->
+      `CANNOT_SET_NAME_FOR_LINKED_OPTION_VALUE
+  | "UNSUPPORTED_COMBINED_LISTING_PARENT_OPERATION" ->
+      `UNSUPPORTED_COMBINED_LISTING_PARENT_OPERATION
+  | "INVENTORY_QUANTITIES_LIMIT_EXCEEDED" ->
+      `INVENTORY_QUANTITIES_LIMIT_EXCEEDED
+  | "INCOMPATIBLE_BARCODE_FIELDS" -> `INCOMPATIBLE_BARCODE_FIELDS
+  | "BLANK_BARCODE_VALUE" -> `BLANK_BARCODE_VALUE
+  | "TOO_MANY_BARCODES" -> `TOO_MANY_BARCODES
+  | "BARCODE_VALUE_TOO_LONG" -> `BARCODE_VALUE_TOO_LONG
+  | "DUPLICATE_BARCODE_VALUE" -> `DUPLICATE_BARCODE_VALUE
+  | "INVALID_BARCODE_TYPE" -> `INVALID_BARCODE_TYPE
+  | "INVALID_BARCODE_SEPARATORS" -> `INVALID_BARCODE_SEPARATORS
+  | "INVALID_BARCODE_LENGTH" -> `INVALID_BARCODE_LENGTH
+  | "INVALID_BARCODE_PREFIX" -> `INVALID_BARCODE_PREFIX
+  | "INVALID_BARCODE_CHARACTERS" -> `INVALID_BARCODE_CHARACTERS
+  | "BARCODE_CHECKSUM_VALIDATION_FAILED" -> `BARCODE_CHECKSUM_VALIDATION_FAILED
+  | s -> `Unknown s
+
+let jsont : t Jsont.t =
+  Jsont.rec'
+    (lazy
+      (Jsont.map ~kind:"ProductVariantsBulkUpdateUserErrorCode" ~dec:of_string
+         ~enc:to_string Jsont.string))
