@@ -399,6 +399,10 @@ The checks:
   `SHOPIFY_CLIENT_ID` and `SHOPIFY_CLIENT_SECRET`, or
   `SHOPIFY_ACCESS_TOKEN`, with the scope `read_products`, and an app
   that has enabled bulk queries.
+- `checks/live/bulk_mutation.exe` creates two products in a shop with a
+  bulk mutation, whose second line Shopify refuses, then deletes the
+  products it created. It needs the same variables, with the scope
+  `write_products`.
 
 ## License
 

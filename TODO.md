@@ -8,9 +8,6 @@
 - A refused grant has not been seen from a real shop: the stand-in's
   answer to a wrong secret is assumed. The live check passed with an
   app's tokens on a development store.
-- Bulk mutations have not been run on a real shop: `checks/local`'s
-  stand-in follows Shopify's guide, and assumes the answers of Google's
-  storage to the upload, which the guide does not show.
 - A client made with `Client.from_env`, rather than the runners'
   `from_env`, without `SHOPIFY_SHOP`, still fails with openapi-gen's
   message about a missing base URL, which does not name the variable.
