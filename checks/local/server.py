@@ -28,6 +28,18 @@ and the body of a 401. None has been compared with a real shop's.
                         mentions invalid is refused; any other gives
                         products and their variants
   bulkOperation(id)     RUNNING, then the outcome
+  stagedUploadsCreate   a target at the stand-in's origin, with no path, as
+                        Shopify's, with a key and a signature
+  bulkOperationRunMutation
+                        refused (NO_SUCH_FILE) if nothing was uploaded at
+                        the path, or if the mutation mentions nofile;
+                        otherwise a productCreate for each line of the
+                        file, refused for an empty title, its results in
+                        the reverse order
+
+POST / takes the variables of a bulk mutation, as a form whose
+fields are the target's parameters, the file last, without the access
+token; it answers 201, with XML, as Google's storage does.
 
   operation revoke_*     the first time, revokes the tokens of the apps
                         given until then, the one sent with it too: a 401
@@ -36,6 +48,8 @@ GET /hits/NAME gives how many requests the operation NAME got, and
 /hits/grant_CLIENT how many tokens the app CLIENT got.
 """
 
+import email.parser
+import email.policy
 import json
 import sys
 import threading
@@ -48,6 +62,11 @@ LOCK = threading.Lock()
 HITS = {}
 APP_TOKENS = set()
 POLLS = {}
+UPLOADS = {}
+MUTATIONS = {}
+PARAMETERS = [("key", "tmp/1/bulk/f00d/bulk_op_vars"), ("Content-Type", "text/jsonl"),
+              ("success_action_status", "201"), ("acl", "private"), ("policy", "cG9saWN5"),
+              ("x-goog-signature", "abc")]
 
 PRODUCTS = ["Red shirt", "Blue shirt", "Green hat"]
 
@@ -87,6 +106,32 @@ def answer(body):
         return {"errors": [{"message": "Query cost is 2003, which exceeds the single query max cost limit (1000).",
                             "extensions": {"code": "MAX_COST_EXCEEDED", "cost": 2003, "maxCost": 1000}}],
                 "extensions": cost(2003, 2000)}
+    if "stagedUploadsCreate" in query:
+        target = {"url": "http://127.0.0.1:%d" % PORT, "resourceUrl": None,
+                  "parameters": [{"name": n, "value": v} for n, v in PARAMETERS]}
+        return {"data": {"stagedUploadsCreate": {"stagedTargets": [target], "userErrors": []}}}
+    if "bulkOperationRunMutation" in query:
+        path = variables.get("stagedUploadPath")
+        mutation = variables.get("mutation", "")
+        with LOCK:
+            data = UPLOADS.get(path)
+        if data is None or "nofile" in mutation:
+            return {"data": {"bulkOperationRunMutation": {"bulkOperation": None, "userErrors": [
+                {"field": None, "message": "The JSONL file could not be found.", "code": "NO_SUCH_FILE"}]}}}
+        results = []
+        for i, line in enumerate(data.decode().splitlines()):
+            title = json.loads(line)["product"]["title"]
+            if title:
+                r = {"productCreate": {"product": {"id": "gid://shopify/Product/%d" % (100 + i), "title": title},
+                                       "userErrors": []}}
+            else:
+                r = {"productCreate": {"product": None,
+                                       "userErrors": [{"field": ["title"], "message": "Title can't be blank"}]}}
+            results.append({"data": r, "__lineNumber": i})
+        with LOCK:
+            n = 10 + len(MUTATIONS)
+            MUTATIONS[n] = "".join(json.dumps(r) + "\n" for r in reversed(results))
+        return {"data": {"bulkOperationRunMutation": {"bulkOperation": operation(n, "CREATED"), "userErrors": []}}}
     if "bulkOperationRunQuery" in query:
         q = variables.get("query", "")
         if "invalid" in q:
@@ -104,6 +149,8 @@ def answer(body):
             op = operation(n, "COMPLETED", url="http://127.0.0.1:%d/files/bulk-1.jsonl?signature=abc" % PORT)
         elif n == 2:
             op = operation(n, "FAILED", error="INTERNAL_SERVER_ERROR")
+        elif n in MUTATIONS:
+            op = operation(n, "COMPLETED", url="http://127.0.0.1:%d/files/bulk-%d.jsonl?signature=abc" % (PORT, n))
         else:
             op = operation(n, "COMPLETED")
         return {"data": {"bulkOperation": op}}
@@ -135,6 +182,8 @@ class Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length)
         if self.path == "/admin/oauth/access_token":
             return self.grant(urllib.parse.parse_qs(raw.decode()))
+        if self.path == "/":
+            return self.upload(raw)
         body = json.loads(raw or b"{}")
         if self.path != ENDPOINT:
             return self.send(404, {"errors": "Not Found: " + self.path})
@@ -146,6 +195,23 @@ class Handler(BaseHTTPRequestHandler):
         if token != "test" and token not in APP_TOKENS:
             return self.send(401, {"errors": "[API] Invalid API key or access token (unrecognized login or wrong password)"})
         self.send(200, answer(body))
+
+    def upload(self, raw):
+        if self.headers.get("X-Shopify-Access-Token") is not None:
+            return self.send(400, "the access token was sent to the storage", "text/plain")
+        message = email.parser.BytesParser(policy=email.policy.HTTP).parsebytes(
+            b"Content-Type: " + self.headers.get("Content-Type", "").encode() + b"\r\n\r\n" + raw)
+        parts = [(p.get_param("name", header="content-disposition"), p.get_payload(decode=True))
+                 for p in message.iter_parts()]
+        names = [n for n, _ in parts]
+        if names != [n for n, _ in PARAMETERS] + ["file"]:
+            return self.send(400, "<Error><Message>fields: %s</Message></Error>" % names, "application/xml")
+        fields = dict(parts)
+        if any(fields[n].decode() != v for n, v in PARAMETERS):
+            return self.send(403, "<Error><Code>SignatureDoesNotMatch</Code></Error>", "application/xml")
+        with LOCK:
+            UPLOADS[fields["key"].decode()] = fields["file"]
+        self.send(201, "<PostResponse><Key>%s</Key></PostResponse>" % fields["key"].decode(), "application/xml")
 
     def grant(self, form):
         one = lambda k: (form.get(k) or [None])[0]
@@ -165,9 +231,12 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/files/"):
             if self.headers.get("X-Shopify-Access-Token") is not None:
                 return self.send(400, "the access token was sent to the storage", "text/plain")
-            if self.path != "/files/bulk-1.jsonl?signature=abc":
-                return self.send(403, "bad signature", "text/plain")
-            return self.send(200, RESULTS, "application/jsonl")
+            if self.path == "/files/bulk-1.jsonl?signature=abc":
+                return self.send(200, RESULTS, "application/jsonl")
+            for n, results in list(MUTATIONS.items()):
+                if self.path == "/files/bulk-%d.jsonl?signature=abc" % n:
+                    return self.send(200, results, "application/jsonl")
+            return self.send(403, "bad signature", "text/plain")
         self.send(404, "not found", "text/plain")
 
     def log_message(self, *args):

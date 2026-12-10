@@ -125,6 +125,80 @@ module Webhook : sig
   val signature : secret:string -> string -> string
   (** [signature ~secret body] is the signature that Shopify sends with
       [body]: to test a server. *)
+
+  type delivery = {
+    topic : string;  (** [X-Shopify-Topic], such as ["products/update"]. *)
+    shop_domain : string;  (** [X-Shopify-Shop-Domain], the shop's [myshopify.com] domain. *)
+    webhook_id : string;
+        (** [X-Shopify-Webhook-Id], the same for each attempt to deliver it:
+            the key to skip a delivery already handled. *)
+    event_id : string option;
+        (** [X-Shopify-Event-Id], the same for the deliveries of one change,
+            to several subscriptions. *)
+    api_version : string option;  (** [X-Shopify-API-Version], the version of the payload. *)
+    triggered_at : Ptime.t option;  (** [X-Shopify-Triggered-At]. *)
+    name : string option;  (** [X-Shopify-Name], the subscription's name, if it has one. *)
+    body : string;  (** The payload, as received: JSON. *)
+  }
+  (** A webhook's delivery, signed. *)
+
+  type error = [ `Missing_header of string | `Bad_signature ]
+
+  val receive :
+    ?previous_secret:string -> secret:string -> headers:(string * string) list -> string -> (delivery, error) result
+  (** [receive ~secret ~headers body] is the delivery of a webhook, from
+      the request's headers, in any case, and its body as received: an
+      error if the signature is not that of the app's client [secret], or
+      of [previous_secret], which Shopify may still use for an hour after
+      the secret is rotated, or if a header that every delivery has is
+      missing. Shopify expects a 2xx response within five seconds, or
+      tries again, up to eight times over four hours, and a 401 for a
+      signature that is not right. *)
+
+  val pp_error : Format.formatter -> error -> unit
+
+  val payload : 'a Jsont.t -> delivery -> ('a, string) result
+  (** [payload codec d] decodes [d]'s body with [codec]. A payload
+      follows the REST API's resource for its topic, not the GraphQL
+      types: a product's has [title] and [body_html], and its variants
+      their [inventory_quantity]. *)
+
+  val graphql_id : delivery -> 'a Graphql_select.Id.t option
+  (** [graphql_id d] is the GraphQL id of the payload's resource, its
+      [admin_graphql_api_id], such as [gid://shopify/Product/42], if it
+      has one: to read it with a typed query, as
+      [Shopify_graphql.Query.product ~id]. Its type is the caller's to
+      choose, from the topic. *)
+
+  (** The payloads of the three webhooks that every public app must
+      handle, for the privacy laws: a customer's data to send to the
+      shop, or to delete, and a shop's data to delete, 48 hours after it
+      uninstalled the app. Each must be acknowledged with a 2xx, and done
+      within 30 days. *)
+  module Compliance : sig
+    type customer = {
+      id : int64 option;
+      email : string option;
+      phone : string option;  (** Sometimes the email only is given. *)
+    }
+
+    type t =
+      | Customers_data_request of {
+          shop_id : int64;
+          shop_domain : string;
+          customer : customer;
+          orders_requested : int64 list;
+          data_request_id : int64 option;
+        }  (** [customers/data_request]: the customer's data, to send to the shop. *)
+      | Customers_redact of { shop_id : int64; shop_domain : string; customer : customer; orders_to_redact : int64 list }
+          (** [customers/redact]: the customer's data, to delete. *)
+      | Shop_redact of { shop_id : int64; shop_domain : string }
+          (** [shop/redact]: the shop's data, to delete. *)
+
+    val of_delivery : delivery -> (t, string) result option
+    (** [of_delivery d] is [d]'s payload, decoded, if its topic is one of
+        the three: [None] otherwise. *)
+  end
 end
 
 (** The cost of a query, from a response's [extensions.cost].
@@ -260,9 +334,11 @@ module Bulk : sig
   type failure =
     [ Graphql_select_openapi.failure
     | `User_errors of (string list option * string) list
-      (** The query was refused, such as one that is not valid: the
-          field of the input that each error concerns, and its message. *)
+      (** The operation was refused, such as a query that is not valid:
+          the field of the input that each error concerns, and its
+          message. *)
     | `Not_found  (** The operation is gone. *)
+    | `No_upload_target  (** Shopify gave no place for a bulk mutation's variables. *)
     | `Bulk_failed of operation  (** It failed, was canceled or expired. *) ]
 
   val start :
@@ -289,6 +365,64 @@ module Bulk : sig
   (** [download url] is the request for the results at [url], a signed
       URL on another host: send it without credentials, with a client
       without a base URL of its own. *)
+
+  (** {2 Bulk mutations}
+
+      A bulk mutation runs a mutation once for each line of a file of
+      JSON Lines, each the mutation's variables, such as
+      [{"product": {"title": "A"}}] for
+      [mutation($product: ProductCreateInput!) { productCreate(product: $product) { product { id } userErrors { message } } }].
+      The file is uploaded first, to a place that {!stage} asks for. Its
+      results are a file of JSON Lines too, each the response for one
+      line of variables, whose index, from 0, is its [__lineNumber], in
+      any order. *)
+
+  type target = {
+    url : string;  (** Where to send the file, on another host than the shop. *)
+    parameters : (string * string) list;  (** The form's fields, signed, to send before it. *)
+  }
+  (** Where to upload the variables. *)
+
+  val stage :
+    ?filename:string ->
+    unit ->
+    ( ((string option * (string * string) list) list option * (string list option * string) list) option,
+      Graphql_select.Error.t )
+    result
+    Openapi_runtime.op
+  (** [stage ()] is the mutation that asks for a {!target}. *)
+
+  val staged :
+    ( ((string option * (string * string) list) list option * (string list option * string) list) option,
+      Graphql_select_openapi.failure )
+    result ->
+    (target, failure) result
+  (** [staged r] is the target that {!stage} gave, from the runner's
+      result. *)
+
+  val jsonl : 'a Jsont.t -> 'a list -> string
+  (** [jsonl codec l] is the file of [l]'s values, encoded with [codec],
+      one per line. Raises [Invalid_argument] if one cannot be encoded. *)
+
+  val upload : target -> string -> string Openapi_runtime.op
+  (** [upload t data] is the request that uploads the file [data] to [t]:
+      send it without credentials, with a client without a base URL of its
+      own, as {!download}. *)
+
+  val staged_upload_path : target -> string
+  (** [staged_upload_path t] is the path of the file uploaded to [t], for
+      {!run_mutation}. *)
+
+  val run_mutation :
+    ?client_identifier:string ->
+    mutation:string ->
+    string ->
+    ((operation option * (string list option * string) list) option, Graphql_select.Error.t) result Openapi_runtime.op
+  (** [run_mutation ~mutation path] is the mutation that starts the bulk
+      mutation [mutation] on the variables uploaded at [path]. {!started}
+      reads its result. *)
+
+  (** {2 Results} *)
 
   val lines : 'a Jsont.t -> ('a, unit) Openapi_runner.Stream.t
   (** [lines codec] decodes the results' lines with [codec], such as

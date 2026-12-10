@@ -1,7 +1,7 @@
 #!/bin/sh
-# checks/local/run.sh [PORT]: queries, a throttled query and bulk queries
-# through the Lwt (libcurl), Eio and Async runners, against server.py, a
-# local stand-in for a shop. Each runner's output must be expected.txt.
+# checks/local/run.sh [PORT]: queries, a throttled query, bulk queries and
+# a bulk mutation through the Lwt (libcurl), Eio and Async runners, against
+# server.py, a local stand-in for a shop. Each runner's output must be expected.txt.
 set -eu
 cd "$(dirname "$0")/../.."
 PORT=${1:-8791}

@@ -7,7 +7,9 @@ a wrong token                          request failed: HTTP 401: [API] Invalid A
 bulk query                             5 lines: 2 products, 3 variants
 bulk query without results             0 lines: 0 products, 0 variants
 bulk query that fails                  the bulk operation failed (INTERNAL_SERVER_ERROR)
-bulk query refused                     the bulk query was refused: query: Invalid bulk query: Field 'invalid' doesn't exist
+bulk query refused                     the bulk operation was refused: query: Invalid bulk query: Field 'invalid' doesn't exist
+bulk mutation                          3 lines, numbered 0 1 2: 2 products, 1 refused
+bulk mutation refused                  the bulk operation was refused: The JSONL file could not be found.
 an app's token                         Test shop, EUR, tokens: 1
 an app's token, revoked                Test shop, EUR, tokens: 2
 bulk query, an app's token             5 lines: 2 products, 3 variants

@@ -3,4 +3,4 @@
 (test
  (name test_api)
  (package shopify-api)
- (libraries shopify_api openapi-oauth2 openapi-runtime.runner))
+ (libraries shopify_api openapi-oauth2 openapi-runtime.runner graphql-select jsont ptime))

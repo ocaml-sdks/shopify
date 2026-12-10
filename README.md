@@ -9,8 +9,11 @@ has those fields and no others. Here, queries are OCaml values:
   or `Customer`, generated from Shopify's schema with its documentation.
   A query's result has the type of the fields it asks for, and a field
   that the schema lets be `null` is an option.
-- **Pages** of a connection followed for you, and **bulk queries**, which
-  Shopify runs in the background over all the objects of a shop.
+- **Pages** of a connection followed for you, and **bulk queries and
+  mutations**, which Shopify runs in the background over all the objects
+  of a shop, or over a file of inputs.
+- **Webhooks** checked and read: their signature, their headers, and the
+  payloads of the privacy webhooks that every public app must handle.
 - **Rate limits** handled as Shopify asks: a throttled query waits until
   the shop's bucket of points holds its cost again, then is sent again.
 
@@ -239,26 +242,77 @@ connection, such as a variant, comes after its parent, which its
 `__parentId` names. `bulk_query` gives `Error` if Shopify refuses the
 query or the operation fails; `Shopify_api.Bulk.pp_failure` prints why.
 
+### Bulk mutations
+
+A bulk mutation runs one mutation many times, once for each set of
+variables, such as a thousand new products. `bulk_mutation` uploads the
+variables, one JSON object per line, starts the operation, waits for it,
+and reads its results, a line for each set of variables:
+
+```ocaml
+let create_products client titles =
+  let mutation =
+    {|mutation($product: ProductCreateInput!) {
+        productCreate(product: $product) { product { id } userErrors { field message } } }|}
+  in
+  let variables =
+    List.map (fun t -> Jsont.Json.(object' [ mem (name "product") (object' [ mem (name "title") (string t) ]) ])) titles
+  in
+  Shopify_lwt.bulk_mutation client mutation variables Jsont.json (fun acc line -> Lwt.return (line :: acc)) []
+```
+
+The file goes to Google's storage, at an address that Shopify signs, and
+the shop's token is not sent there. Each line of the results has the
+mutation's response, with its `userErrors`, and the index of its
+variables, from 0, in `__lineNumber`: the lines come in any order. A
+file may hold up to 100 MB, and an app may run five bulk mutations at
+once in a shop.
+
 ### Webhooks
 
 Shopify sends the events that an app subscribes to, such as a new order,
 to the app's server, as `POST` requests. Each is signed with the app's
-client secret, in the header `X-Shopify-Hmac-Sha256`: the server checks
-that signature against the body as received, before reading it.
+client secret: `Shopify_api.Webhook.receive` checks the signature
+against the body as received, and reads the headers, in any case:
 
 ```ocaml
 let handle ~secret ~headers body =
-  let header h = List.assoc_opt h headers in
-  match (header "x-shopify-hmac-sha256", header "x-shopify-topic") with
-  | Some hmac, Some topic when Shopify_api.Webhook.verify ~secret ~hmac body ->
-      Printf.printf "%s: %d bytes\n" topic (String.length body)
-  | _ -> prerr_endline "Not from Shopify"
+  match Shopify_api.Webhook.receive ~secret ~headers body with
+  | Error e ->
+      Format.eprintf "%a@." Shopify_api.Webhook.pp_error e;
+      401
+  | Ok d ->
+      (match Shopify_api.Webhook.graphql_id d with
+      | Some id -> Printf.printf "%s: %s\n" d.topic (Graphql_select.Id.to_string id)
+      | None -> Printf.printf "%s from %s\n" d.topic d.shop_domain);
+      200
 ```
 
-The body is JSON. A delivery sent again keeps its
-`X-Shopify-Webhook-Id`, by which a server can tell that it has seen it.
-After the app's secret is rotated, Shopify may sign with the old one for
-up to an hour.
+Shopify expects a 2xx within five seconds, or tries again, up to eight
+times over four hours: a server should queue the work and answer at
+once. A delivery sent again keeps its `webhook_id`, by which a server
+can tell that it has seen it. After the app's secret is rotated, Shopify
+may sign with the old one for up to an hour: `?previous_secret` accepts
+it too.
+
+The body is JSON, in the shape of the REST API's resource, not of the
+GraphQL types: `Webhook.payload` decodes it with a codec of your own,
+and `Webhook.graphql_id` gives the resource's GraphQL id, to read it
+with a typed query. Every public app must handle three webhooks for the
+privacy laws, whose payloads `Webhook.Compliance` decodes:
+
+```ocaml
+let comply d =
+  match Shopify_api.Webhook.Compliance.of_delivery d with
+  | Some (Ok (Customers_data_request { customer; orders_requested; _ })) ->
+      Printf.printf "send %s their data, with %d orders\n" (Option.value customer.email ~default:"the customer")
+        (List.length orders_requested)
+  | Some (Ok (Customers_redact { customer; _ })) ->
+      Printf.printf "delete %s's data\n" (Option.value customer.email ~default:"the customer")
+  | Some (Ok (Shop_redact { shop_domain; _ })) -> Printf.printf "delete %s's data\n" shop_domain
+  | Some (Error e) -> prerr_endline e
+  | None -> ()
+```
 
 ### With Eio or Async
 
@@ -336,9 +390,9 @@ dune build
 
 The checks:
 
-- `checks/local/run.sh` sends queries, a throttled query, bulk queries
-  and requests with an app's tokens through the three runners to a local
-  stand-in for a shop, with no shop and no network.
+- `checks/local/run.sh` sends queries, a throttled query, bulk queries,
+  a bulk mutation and requests with an app's tokens through the three
+  runners to a local stand-in for a shop, with no shop and no network.
 - `checks/live/check.exe` reads a shop: its currency, its products page
   by page, and a bulk query of its products. It changes no data, but
   starts one bulk operation in the shop. It needs `SHOPIFY_SHOP`, and

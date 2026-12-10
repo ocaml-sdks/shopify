@@ -28,33 +28,59 @@ let from_env ?getenv ?margin ?timeout ?retry ?log ?user_agent ?cache ?headers ()
       let http = Client.of_config { config with base_url = None } in
       Client.of_config ?cache ?headers ~credentials:(app_credentials ?margin http app) config
 
+(* Polls the operation until it is over, then folds [f] over its results,
+   read without credentials. *)
+let bulk_results ?timeout ?deadline ?backoff client (op : B.operation) codec f acc =
+  let open Lwt.Syntax in
+  let* outcome = poll ?deadline ?backoff ~first:(Ok (Some op)) client B.finished (B.status op.id) in
+  match outcome with
+  | Error e -> Lwt.return (Result.Error e)
+  | Ok { url = None; _ } -> Lwt.return (Result.Ok acc)
+  | Ok { url = Some url; _ } ->
+      let+ acc =
+        with_stream ?timeout ?deadline ~credentials:false (Client.with_base_url client None)
+          (fun () -> B.lines codec)
+          (B.download url)
+          (fun r ->
+            let rec go acc =
+              let* line = r.next () in
+              match line with
+              | None -> Lwt.return acc
+              | Some l ->
+                  let* acc = f acc l in
+                  go acc
+            in
+            go acc)
+      in
+      Result.Ok acc
+
+let failing f =
+  Lwt.catch f (function
+    | Error e -> Lwt.return (Result.Error (Graphql_select_openapi.failure e :> B.failure))
+    | e -> Lwt.fail e)
+
 let bulk_query ?timeout ?deadline ?backoff client query codec f acc =
   let open Lwt.Syntax in
   let* r = Graphql.run client (B.start query) in
   match B.started r with
   | Error e -> Lwt.return (Result.Error e)
-  | Ok op ->
-      Lwt.catch
-        (fun () ->
-          let* outcome = poll ?deadline ?backoff ~first:(Ok (Some op)) client B.finished (B.status op.id) in
-          match outcome with
+  | Ok op -> failing (fun () -> bulk_results ?timeout ?deadline ?backoff client op codec f acc)
+
+let bulk_mutation ?timeout ?deadline ?backoff ?client_identifier client mutation variables codec f acc =
+  let open Lwt.Syntax in
+  let* r = Graphql.run client (B.stage ()) in
+  match B.staged r with
+  | Error e -> Lwt.return (Result.Error e)
+  | Ok target ->
+      failing (fun () ->
+          (* To Google's storage, without the shop's credentials; sending
+             the same file again is harmless. *)
+          let* (_ : string) =
+            run ?timeout ~credentials:false ~follow_redirects:false ~idempotent:true
+              (Client.with_base_url client None)
+              (B.upload target (B.jsonl Jsont.json variables))
+          in
+          let* r = Graphql.run client (B.run_mutation ?client_identifier ~mutation (B.staged_upload_path target)) in
+          match B.started r with
           | Error e -> Lwt.return (Result.Error e)
-          | Ok { url = None; _ } -> Lwt.return (Result.Ok acc)
-          | Ok { url = Some url; _ } ->
-              let+ acc =
-                with_stream ?timeout ?deadline ~credentials:false (Client.with_base_url client None)
-                  (fun () -> B.lines codec)
-                  (B.download url)
-                  (fun r ->
-                    let rec go acc =
-                      let* line = r.next () in
-                      match line with
-                      | None -> Lwt.return acc
-                      | Some l ->
-                          let* acc = f acc l in
-                          go acc
-                    in
-                    go acc)
-              in
-              Result.Ok acc)
-        (function Error e -> Lwt.return (Result.Error (Graphql_select_openapi.failure e :> B.failure)) | e -> Lwt.fail e)
+          | Ok op -> bulk_results ?timeout ?deadline ?backoff client op codec f acc)

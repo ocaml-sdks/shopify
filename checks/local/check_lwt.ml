@@ -14,6 +14,13 @@ let bulk client query =
     (function Ok l -> bulk_lines (List.rev l) | Error e -> failure e)
     (Shopify_lwt.bulk_query ~backoff client query Jsont.json (fun acc l -> Lwt.return (l :: acc)) [])
 
+let bulk_mutation client mutation =
+  Lwt.map
+    (function Ok l -> mutation_lines l | Error e -> failure e)
+    (Shopify_lwt.bulk_mutation ~backoff client mutation product_variables Jsont.json
+       (fun acc l -> Lwt.return (l :: acc))
+       [])
+
 let () =
   let client = Shopify_lwt.Client.from_env () in
   Lwt_main.run
@@ -40,6 +47,10 @@ let () =
      line "bulk query that fails" s;
      let* s = bulk client "{ invalid }" in
      line "bulk query refused" s;
+     let* s = bulk_mutation client create_products in
+     line "bulk mutation" s;
+     let* s = bulk_mutation client (create_products ^ " # nofile") in
+     line "bulk mutation refused" s;
      let app_client app =
        let http = Shopify_lwt.Client.make (Openapi_runner.Headers []) in
        Shopify_lwt.Client.make ~credentials:(Shopify_lwt.app_credentials http app) (Openapi_runner.Headers [])

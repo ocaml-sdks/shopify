@@ -70,3 +70,30 @@ val bulk_query :
 
     It gives [Error] if the query is refused ([`User_errors]), if the
     operation fails ([`Bulk_failed]), or if a request fails. *)
+
+val bulk_mutation :
+  ?timeout:float ->
+  ?deadline:float ->
+  ?backoff:Openapi_runner.Poll.backoff ->
+  ?client_identifier:string ->
+  Client.t ->
+  string ->
+  Jsont.json list ->
+  'a Jsont.t ->
+  ('acc -> 'a -> 'acc Async_kernel.Deferred.t) ->
+  'acc ->
+  ('acc, Shopify_api.Bulk.failure) result Async_kernel.Deferred.t
+(** [bulk_mutation client mutation variables codec f acc] runs the bulk
+    mutation [mutation], a document such as
+    ["mutation($product: ProductCreateInput!) { productCreate(product: $product) { product { id } userErrors { message } } }"],
+    once for each object of [variables], such as
+    [{"product": {"title": "A"}}], and folds [f] over the lines of its
+    results, as {!bulk_query} does. A line holds the response for one
+    object of [variables], whose index is its [__lineNumber], in any
+    order.
+
+    It uploads the variables first, without credentials, to the place
+    that Shopify gives. [client_identifier], of 10 to 255 characters,
+    names the operation, to find it again. It gives [Error] if Shopify
+    gives no place for the variables ([`No_upload_target]), and otherwise
+    as {!bulk_query}. *)

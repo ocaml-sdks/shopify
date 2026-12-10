@@ -29,4 +29,11 @@ The first version.
   token in `SHOPIFY_ACCESS_TOKEN`, and fails with a message that names
   `SHOPIFY_SHOP` when the shop is missing or is not one.
 - Webhooks: `Shopify_api.Webhook.verify` checks the signature of a
-  delivery (`X-Shopify-Hmac-Sha256`) with the app's client secret.
+  delivery (`X-Shopify-Hmac-Sha256`) with the app's client secret, and
+  `Webhook.receive` reads its headers too, with the previous secret
+  accepted after a rotation. `Webhook.graphql_id` gives the GraphQL id of
+  the payload's resource, and `Webhook.Compliance` decodes the payloads
+  of the three privacy webhooks.
+- `bulk_mutation` runs a bulk mutation: it uploads its variables as JSON
+  Lines, without the shop's token, to the place that `stagedUploadsCreate`
+  gives, starts the operation, waits for it and reads its results.

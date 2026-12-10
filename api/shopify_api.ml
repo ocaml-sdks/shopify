@@ -134,6 +134,126 @@ module Webhook = struct
     (* A base64 HMAC-SHA256 is 44 characters: anything else is not one,
        whatever the time taken to say so. *)
     Openapi_runtime.Sha256.equal (signature ~secret body) (String.trim hmac)
+
+  type delivery = {
+    topic : string;
+    shop_domain : string;
+    webhook_id : string;
+    event_id : string option;
+    api_version : string option;
+    triggered_at : Ptime.t option;
+    name : string option;
+    body : string;
+  }
+
+  type error = [ `Missing_header of string | `Bad_signature ]
+
+  let header headers name =
+    let name = String.lowercase_ascii name in
+    List.find_map
+      (fun (n, v) -> if String.equal (String.lowercase_ascii n) name then Some (String.trim v) else None)
+      headers
+
+  let receive ?previous_secret ~secret ~headers body =
+    let required n k = match header headers n with Some v when v <> "" -> k v | _ -> Error (`Missing_header n) in
+    required "X-Shopify-Hmac-Sha256" @@ fun hmac ->
+    let signed =
+      verify ~secret ~hmac body
+      || match previous_secret with Some secret -> verify ~secret ~hmac body | None -> false
+    in
+    if not signed then Error `Bad_signature
+    else
+      required "X-Shopify-Topic" @@ fun topic ->
+      required "X-Shopify-Shop-Domain" @@ fun shop_domain ->
+      required "X-Shopify-Webhook-Id" @@ fun webhook_id ->
+      let triggered_at =
+        Option.bind (header headers "X-Shopify-Triggered-At") (fun s ->
+            match Ptime.of_rfc3339 s with Ok (t, _, _) -> Some t | Error _ -> None)
+      in
+      Ok
+        {
+          topic;
+          shop_domain;
+          webhook_id;
+          event_id = header headers "X-Shopify-Event-Id";
+          api_version = header headers "X-Shopify-API-Version";
+          triggered_at;
+          name = header headers "X-Shopify-Name";
+          body;
+        }
+
+  let pp_error ppf : error -> unit = function
+    | `Missing_header h -> Format.fprintf ppf "the delivery has no %s header" h
+    | `Bad_signature -> Format.fprintf ppf "the delivery's signature is not the app's"
+
+  let payload codec d = Jsont_bytesrw.decode_string codec d.body
+
+  let graphql_id_jsont =
+    Jsont.Object.map ~kind:"payload" Fun.id
+    |> Jsont.Object.opt_mem "admin_graphql_api_id" Jsont.string
+    |> Jsont.Object.skip_unknown |> Jsont.Object.finish
+
+  let graphql_id d =
+    match payload graphql_id_jsont d with
+    | Ok (Some s) when String.starts_with ~prefix:"gid://shopify/" s -> Some (Graphql_select.Id.of_string s)
+    | _ -> None
+
+  module Compliance = struct
+    type customer = { id : int64 option; email : string option; phone : string option }
+
+    type t =
+      | Customers_data_request of {
+          shop_id : int64;
+          shop_domain : string;
+          customer : customer;
+          orders_requested : int64 list;
+          data_request_id : int64 option;
+        }
+      | Customers_redact of { shop_id : int64; shop_domain : string; customer : customer; orders_to_redact : int64 list }
+      | Shop_redact of { shop_id : int64; shop_domain : string }
+
+    let nullable c = Jsont.option c
+
+    let customer =
+      Jsont.Object.map ~kind:"customer" (fun id email phone -> { id; email; phone })
+      |> Jsont.Object.mem "id" (nullable Jsont.int64) ~dec_absent:None
+      |> Jsont.Object.mem "email" (nullable Jsont.string) ~dec_absent:None
+      |> Jsont.Object.mem "phone" (nullable Jsont.string) ~dec_absent:None
+      |> Jsont.Object.skip_unknown |> Jsont.Object.finish
+
+    let data_request_id =
+      Jsont.Object.map ~kind:"data request" Fun.id
+      |> Jsont.Object.mem "id" (nullable Jsont.int64) ~dec_absent:None
+      |> Jsont.Object.skip_unknown |> Jsont.Object.finish
+
+    let ids = Jsont.list Jsont.int64
+
+    let jsont topic =
+      let open Jsont.Object in
+      let shop f = map ~kind:topic f |> mem "shop_id" Jsont.int64 |> mem "shop_domain" Jsont.string in
+      let finish m = m |> skip_unknown |> finish in
+      match topic with
+      | "customers/data_request" ->
+          Some
+            (shop (fun shop_id shop_domain customer orders_requested data_request ->
+                 Customers_data_request
+                   { shop_id; shop_domain; customer; orders_requested; data_request_id = Option.join data_request })
+            |> mem "customer" customer
+            |> mem "orders_requested" ids ~dec_absent:[]
+            |> opt_mem "data_request" data_request_id
+            |> finish)
+      | "customers/redact" ->
+          Some
+            (shop (fun shop_id shop_domain customer orders_to_redact ->
+                 Customers_redact { shop_id; shop_domain; customer; orders_to_redact })
+            |> mem "customer" customer
+            |> mem "orders_to_redact" ids ~dec_absent:[]
+            |> finish)
+      | "shop/redact" -> Some (shop (fun shop_id shop_domain -> Shop_redact { shop_id; shop_domain }) |> finish)
+      | _ -> None
+
+    let of_delivery d = Option.map (fun codec -> payload codec d) (jsont d.topic)
+  end
 end
 
 module Graphql (Runner : Openapi_runner.RUNNER) = struct
@@ -174,7 +294,10 @@ module Bulk = struct
     [ Graphql_select_openapi.failure
     | `User_errors of (string list option * string) list
     | `Not_found
+    | `No_upload_target
     | `Bulk_failed of operation ]
+
+  type target = { url : string; parameters : (string * string) list }
 
   let operation =
     let open Graphql_select.Selection in
@@ -198,6 +321,76 @@ module Bulk = struct
                (field, message))
           in
           (op, errors)))
+
+  let user_errors payload field message =
+    payload
+      (let open Graphql_select.Selection in
+       let+ field = field and+ message = message in
+       (field, message))
+
+  let run_mutation ?client_identifier ~mutation staged_upload_path =
+    let open Graphql_select.Selection in
+    Graphql_select_openapi.Mutation.op ~path
+      (S.Mutation.bulk_operation_run_mutation ~mutation ~staged_upload_path ?client_identifier
+         (let+ op = S.Bulk_operation_run_mutation_payload.bulk_operation operation
+          and+ errors =
+            user_errors S.Bulk_operation_run_mutation_payload.user_errors S.Bulk_mutation_user_error.field
+              S.Bulk_mutation_user_error.message
+          in
+          (op, errors)))
+
+  let stage ?(filename = "bulk_op_vars") () =
+    let open Graphql_select.Selection in
+    let target =
+      let+ url = S.Staged_media_upload_target.url
+      and+ parameters =
+        S.Staged_media_upload_target.parameters
+          (let+ name = S.Staged_upload_parameter.name and+ value = S.Staged_upload_parameter.value in
+           (name, value))
+      in
+      (Option.map (fun (S.Types.Url u) -> u) url, parameters)
+    in
+    Graphql_select_openapi.Mutation.op ~path
+      (S.Mutation.staged_uploads_create
+         ~input:
+           [
+             S.Staged_upload_input.make ~resource:`BULK_MUTATION_VARIABLES ~filename ~mime_type:"text/jsonl"
+               ~http_method:`POST ();
+           ]
+         (let+ targets = S.Staged_uploads_create_payload.staged_targets target
+          and+ errors = user_errors S.Staged_uploads_create_payload.user_errors S.User_error.field S.User_error.message in
+          (targets, errors)))
+
+  let staged r =
+    match r with
+    | Error e -> Error (e :> failure)
+    | Ok None -> Error `No_upload_target
+    | Ok (Some (_, (_ :: _ as errors))) -> Error (`User_errors errors)
+    | Ok (Some (targets, [])) -> (
+        match Option.value targets ~default:[] with
+        | [ (Some url, parameters) ] when List.mem_assoc "key" parameters -> Ok { url; parameters }
+        | _ -> Error `No_upload_target)
+
+  let staged_upload_path t = List.assoc "key" t.parameters
+
+  let jsonl codec l =
+    String.concat ""
+      (List.map
+         (fun v ->
+           match Jsont_bytesrw.encode_string ~format:Jsont.Minify codec v with
+           | Ok s -> s ^ "\n"
+           | Error e -> invalid_arg ("Shopify_api.Bulk.jsonl: " ^ e))
+         l)
+
+  (* The target's parameters, then the file, last, as Shopify asks: a form
+     for Google's storage, which the signed parameters authorize. *)
+  let upload t data =
+    let parts =
+      List.map (fun (n, v) -> Openapi_runtime.Multipart.text n v) t.parameters
+      @ [ ("file", Openapi_runtime.Multipart.file ~filename:"bulk_op_vars.jsonl" ~content_type:"text/jsonl" data) ]
+    in
+    Openapi_runtime.make ~meth:`POST ~base_url:t.url ~path:"" ~body:(Openapi_runtime.Multipart_body parts)
+      ~response:Openapi_runtime.Text ()
 
   let started = function
     | Ok (Some (Some op, [])) -> Ok op
@@ -224,12 +417,13 @@ module Bulk = struct
   let pp_failure ppf : failure -> unit = function
     | #Graphql_select_openapi.failure as f -> Graphql_select_openapi.pp_failure ppf f
     | `User_errors l ->
-        Format.fprintf ppf "the bulk query was refused: %s"
+        Format.fprintf ppf "the bulk operation was refused: %s"
           (String.concat "; "
              (List.map
                 (fun (field, m) -> match field with Some (_ :: _ as f) -> String.concat "." f ^ ": " ^ m | _ -> m)
                 l))
     | `Not_found -> Format.fprintf ppf "no such bulk operation"
+    | `No_upload_target -> Format.fprintf ppf "Shopify gave no target for the bulk mutation's variables"
     | `Bulk_failed op ->
         Format.fprintf ppf "the bulk operation %s"
           (match op.status with

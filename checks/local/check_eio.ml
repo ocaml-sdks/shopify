@@ -17,6 +17,11 @@ let () =
     | Ok l -> bulk_lines (List.rev l)
     | Error e -> failure e
   in
+  let bulk_mutation mutation =
+    match Shopify_eio.bulk_mutation ~backoff client mutation product_variables Jsont.json (fun acc l -> l :: acc) [] with
+    | Ok l -> mutation_lines l
+    | Error e -> failure e
+  in
   line "shop" (show shop_line (G.query client shop));
   line "products count" (show count_line (G.query client product_count));
   let r = match G.query client products with Ok page -> G.drain client page | Error e -> Error e in
@@ -31,6 +36,8 @@ let () =
   line "bulk query without results" (bulk "{ nothing }");
   line "bulk query that fails" (bulk "{ orders { edges { node { id } } } }");
   line "bulk query refused" (bulk "{ invalid }");
+  line "bulk mutation" (bulk_mutation create_products);
+  line "bulk mutation refused" (bulk_mutation (create_products ^ " # nofile"));
   let app_client app =
     let http = Shopify_eio.Client.make (Openapi_runner.Headers []) conn in
     Shopify_eio.Client.make ~credentials:(Shopify_eio.app_credentials http app) (Openapi_runner.Headers []) conn

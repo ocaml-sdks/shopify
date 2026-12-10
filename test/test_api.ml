@@ -126,3 +126,108 @@ let () =
       ("a blank shop", [ ("SHOPIFY_SHOP", "  ") ]);
       ("not a shop", [ ("SHOPIFY_SHOP", "https://my-store.myshopify.com/") ]);
     ]
+
+(* Deliveries: the headers, in any case, the signature with the secret or
+   the one before it, the payload's GraphQL id, and the compliance
+   webhooks' payloads. *)
+let () =
+  print_endline "receive";
+  let module W = Shopify_api.Webhook in
+  let body = {|{"id":788032119674292922,"title":"Hat","admin_graphql_api_id":"gid://shopify/Product/788032119674292922"}|} in
+  let headers ?(drop = "") ?(secret = "hush") body =
+    List.filter
+      (fun (n, _) -> not (String.equal (String.lowercase_ascii n) drop))
+      [
+        ("x-shopify-topic", "products/create");
+        ("X-Shopify-Hmac-SHA256", W.signature ~secret body);
+        ("X-Shopify-Shop-Domain", "my-store.myshopify.com");
+        ("X-Shopify-Webhook-Id", "b54557e4-bdd9-4b37-8a5f-bf7d70bcd043");
+        ("X-Shopify-Event-Id", "98880550-7158-44d4-b7cd-2c97c8a091b5");
+        ("X-Shopify-API-Version", "2026-10");
+        ("X-Shopify-Triggered-At", "2025-07-10T16:15:47.000000Z");
+      ]
+  in
+  let show = function
+    | Ok (d : W.delivery) ->
+        Printf.sprintf "%s from %s, id %s, event %s, version %s, at %s, %d bytes" d.topic d.shop_domain d.webhook_id
+          (Option.value d.event_id ~default:"-")
+          (Option.value d.api_version ~default:"-")
+          (match d.triggered_at with Some t -> Ptime.to_rfc3339 t | None -> "-")
+          (String.length d.body)
+    | Error e -> Format.asprintf "%a" W.pp_error e
+  in
+  List.iter
+    (fun (name, r) -> Printf.printf "  %-26s %s\n" name (show r))
+    [
+      ("a delivery", W.receive ~secret:"hush" ~headers:(headers body) body);
+      ("another secret", W.receive ~secret:"other" ~headers:(headers body) body);
+      ("the previous secret", W.receive ~previous_secret:"hush" ~secret:"new" ~headers:(headers body) body);
+      ("another body", W.receive ~secret:"hush" ~headers:(headers body) (body ^ " "));
+      ("no signature", W.receive ~secret:"hush" ~headers:(headers ~drop:"x-shopify-hmac-sha256" body) body);
+      ("no topic", W.receive ~secret:"hush" ~headers:(headers ~drop:"x-shopify-topic" body) body);
+      ("no webhook id", W.receive ~secret:"hush" ~headers:(headers ~drop:"x-shopify-webhook-id" body) body);
+    ];
+  let delivery topic body =
+    match W.receive ~secret:"hush" ~headers:(("X-Shopify-Topic", topic) :: List.tl (headers body)) body with
+    | Ok d -> d
+    | Error _ -> assert false
+  in
+  let gid body = Option.map Graphql_select.Id.to_string (W.graphql_id (delivery "products/create" body)) in
+  Printf.printf "  %-26s %s\n" "graphql_id" (Option.value (gid body) ~default:"none");
+  Printf.printf "  %-26s %s\n" "graphql_id, none" (Option.value (gid {|{"id":1}|}) ~default:"none");
+  Printf.printf "  %-26s %s\n" "graphql_id, not JSON" (Option.value (gid "<html>") ~default:"none");
+  let module C = W.Compliance in
+  let customer (c : C.customer) =
+    Printf.sprintf "customer %s %s %s"
+      (match c.id with Some i -> Int64.to_string i | None -> "-")
+      (Option.value c.email ~default:"-") (Option.value c.phone ~default:"-")
+  in
+  let ids l = "[" ^ String.concat "; " (List.map Int64.to_string l) ^ "]" in
+  let compliance = function
+    | None -> "not a compliance webhook"
+    | Some (Error _) -> "not decoded"
+    | Some (Ok (C.Customers_data_request { shop_id; shop_domain; customer = c; orders_requested; data_request_id })) ->
+        Printf.sprintf "data request %s of %Ld %s: %s, orders %s" (match data_request_id with Some i -> Int64.to_string i | None -> "-")
+          shop_id shop_domain (customer c) (ids orders_requested)
+    | Some (Ok (C.Customers_redact { shop_id; shop_domain; customer = c; orders_to_redact })) ->
+        Printf.sprintf "redact for %Ld %s: %s, orders %s" shop_id shop_domain (customer c) (ids orders_to_redact)
+    | Some (Ok (C.Shop_redact { shop_id; shop_domain })) -> Printf.sprintf "redact shop %Ld %s" shop_id shop_domain
+  in
+  (* The payloads of Shopify's documentation. *)
+  List.iter
+    (fun (name, topic, body) -> Printf.printf "  %-26s %s\n" name (compliance (C.of_delivery (delivery topic body))))
+    [
+      ( "customers/data_request",
+        "customers/data_request",
+        {|{"shop_id":954889,"shop_domain":"{shop}.myshopify.com","orders_requested":[299938,280263,220458],"customer":{"id":191167,"email":"john@example.com","phone":"555-625-1199","admin_graphql_api_id":"gid://shopify/Customer/191167"},"data_request":{"id":9999}}|}
+      );
+      ( "customers/redact",
+        "customers/redact",
+        {|{"shop_id":954889,"shop_domain":"{shop}.myshopify.com","customer":{"id":191167,"email":"john@example.com","phone":"555-625-1199"},"orders_to_redact":[299938,280263,220458]}|}
+      );
+      ("an email only", "customers/redact", {|{"shop_id":954889,"shop_domain":"s.myshopify.com","customer":{"email":"john@example.com","phone":null}}|});
+      ("shop/redact", "shop/redact", {|{"shop_id":954889,"shop_domain":"{shop}.myshopify.com"}|});
+      ("no shop_id", "shop/redact", {|{"shop_domain":"{shop}.myshopify.com"}|});
+      ("products/create", "products/create", body);
+    ]
+
+(* Bulk mutations: the file of variables, and the target that
+   stagedUploadsCreate gives. *)
+let () =
+  print_endline "bulk mutations";
+  let module B = Shopify_api.Bulk in
+  let v title = Jsont.Json.object' [ Jsont.Json.mem (Jsont.Json.name "product") (Jsont.Json.object' [ Jsont.Json.mem (Jsont.Json.name "title") (Jsont.Json.string title) ]) ] in
+  Printf.printf "  %-26s %S\n" "jsonl" (B.jsonl Jsont.json [ v "Hat"; v "Line\nbreak" ]);
+  let target params = Ok (Some (Some [ (Some "https://storage.example/", params) ], [])) in
+  let show = function
+    | Ok (t : B.target) -> Printf.sprintf "%s, %d parameters, path %s" t.url (List.length t.parameters) (B.staged_upload_path t)
+    | Error f -> Format.asprintf "%a" B.pp_failure f
+  in
+  List.iter
+    (fun (name, r) -> Printf.printf "  %-26s %s\n" name (show (B.staged r)))
+    [
+      ("a target", target [ ("key", "tmp/1/bulk/x/bulk_op_vars"); ("policy", "p") ]);
+      ("no key", target [ ("policy", "p") ]);
+      ("no target", Ok (Some (Some [], [])));
+      ("refused", Ok (Some (None, [ (Some [ "input" ], "Invalid resource") ])));
+    ]

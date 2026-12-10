@@ -16,6 +16,14 @@ let main () =
     | Ok l -> bulk_lines (List.rev l)
     | Error e -> failure e
   in
+  let bulk_mutation mutation =
+    Shopify_async.bulk_mutation ~backoff client mutation product_variables Jsont.json
+      (fun acc l -> return (l :: acc))
+      []
+    >>| function
+    | Ok l -> mutation_lines l
+    | Error e -> failure e
+  in
   G.query client shop >>= fun r ->
   line "shop" (show shop_line r);
   G.query client product_count >>= fun r ->
@@ -38,6 +46,10 @@ let main () =
   line "bulk query that fails" s;
   bulk "{ invalid }" >>= fun s ->
   line "bulk query refused" s;
+  bulk_mutation create_products >>= fun s ->
+  line "bulk mutation" s;
+  bulk_mutation (create_products ^ " # nofile") >>= fun s ->
+  line "bulk mutation refused" s;
   let app_client app =
     let http = Shopify_async.Client.make (Openapi_runner.Headers []) in
     Shopify_async.Client.make ~credentials:(Shopify_async.app_credentials http app) (Openapi_runner.Headers [])

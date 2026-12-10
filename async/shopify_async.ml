@@ -29,24 +29,46 @@ let from_env ?getenv ?margin ?timeout ?retry ?log ?user_agent ?cache ?headers ()
       let http = Client.of_config { config with base_url = None } in
       Client.of_config ?cache ?headers ~credentials:(app_credentials ?margin http app) config
 
+(* Polls the operation until it is over, then folds [f] over its results,
+   read without credentials. *)
+let bulk_results ?timeout ?deadline ?backoff client (op : B.operation) codec f acc =
+  poll ?deadline ?backoff ~first:(Ok (Some op)) client B.finished (B.status op.id) >>= function
+  | Error e -> return (Result.Error e)
+  | Ok { url = None; _ } -> return (Result.Ok acc)
+  | Ok { url = Some url; _ } ->
+      with_stream ?timeout ?deadline ~credentials:false (Client.with_base_url client None)
+        (fun () -> B.lines codec)
+        (B.download url)
+        (fun r ->
+          let rec go acc = r.next () >>= function None -> return acc | Some l -> f acc l >>= go in
+          go acc)
+      >>| fun acc -> Result.Ok acc
+
+let failing f =
+  Monitor.try_with ~extract_exn:true f >>| function
+  | Ok r -> r
+  | Error (Error e) -> Result.Error (Graphql_select_openapi.failure e :> B.failure)
+  | Error e -> raise e
+
 let bulk_query ?timeout ?deadline ?backoff client query codec f acc =
   Graphql.run client (B.start query) >>= fun r ->
   match B.started r with
   | Error e -> return (Result.Error e)
-  | Ok op -> (
-      Monitor.try_with ~extract_exn:true (fun () ->
-          poll ?deadline ?backoff ~first:(Ok (Some op)) client B.finished (B.status op.id) >>= function
+  | Ok op -> failing (fun () -> bulk_results ?timeout ?deadline ?backoff client op codec f acc)
+
+let bulk_mutation ?timeout ?deadline ?backoff ?client_identifier client mutation variables codec f acc =
+  Graphql.run client (B.stage ()) >>= fun r ->
+  match B.staged r with
+  | Error e -> return (Result.Error e)
+  | Ok target ->
+      failing (fun () ->
+          (* To Google's storage, without the shop's credentials; sending
+             the same file again is harmless. *)
+          run ?timeout ~credentials:false ~follow_redirects:false ~idempotent:true
+            (Client.with_base_url client None)
+            (B.upload target (B.jsonl Jsont.json variables))
+          >>= fun (_ : string) ->
+          Graphql.run client (B.run_mutation ?client_identifier ~mutation (B.staged_upload_path target)) >>= fun r ->
+          match B.started r with
           | Error e -> return (Result.Error e)
-          | Ok { url = None; _ } -> return (Result.Ok acc)
-          | Ok { url = Some url; _ } ->
-              with_stream ?timeout ?deadline ~credentials:false (Client.with_base_url client None)
-                (fun () -> B.lines codec)
-                (B.download url)
-                (fun r ->
-                  let rec go acc = r.next () >>= function None -> return acc | Some l -> f acc l >>= go in
-                  go acc)
-              >>| fun acc -> Result.Ok acc)
-      >>| function
-      | Ok r -> r
-      | Error (Error e) -> Result.Error (Graphql_select_openapi.failure e :> B.failure)
-      | Error e -> raise e)
+          | Ok op -> bulk_results ?timeout ?deadline ?backoff client op codec f acc)

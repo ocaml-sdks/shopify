@@ -3,4 +3,4 @@
 (library
  (name shopify_api)
  (public_name shopify-api)
- (libraries shopify_graphql openapi-runtime openapi-runtime.runner graphql-select graphql-select-openapi openapi-oauth2 jsont jsont.bytesrw))
+ (libraries shopify_graphql openapi-runtime openapi-runtime.runner graphql-select graphql-select-openapi openapi-oauth2 jsont jsont.bytesrw ptime))

@@ -70,3 +70,34 @@ let app ?(secret = true) id =
   Openapi_oauth2.client
     ~client_secret:(if secret then "SECRET-" ^ id else "wrong")
     ~token_endpoint:(server ^ "/admin/oauth/access_token") id
+
+(* A bulk mutation that creates three products, the second without a
+   title, which the stand-in refuses; and how many lines came back. *)
+let create_products =
+  "mutation($product: ProductCreateInput!) { productCreate(product: $product) { product { id title } userErrors { field message } } }"
+
+let product_variables =
+  List.map
+    (fun title ->
+      Jsont.Json.(object' [ mem (name "product") (object' [ mem (name "title") (string title) ]) ]))
+    [ "Hat"; ""; "Scarf" ]
+
+let mutation_lines lines =
+  let open Jsont.Object in
+  let product = map Fun.id |> mem "product" (Jsont.option Jsont.json) ~enc:Fun.id |> skip_unknown |> finish in
+  let data = map Fun.id |> mem "productCreate" product ~enc:Fun.id |> skip_unknown |> finish in
+  let line =
+    map (fun n p -> (n, p))
+    |> mem "__lineNumber" Jsont.int ~enc:fst
+    |> mem "data" data ~enc:snd
+    |> skip_unknown |> finish
+  in
+  let decoded = List.map (fun l -> Result.to_option (Jsont.Json.decode line l)) lines in
+  let ok = List.filter_map Fun.id decoded in
+  let numbers = List.sort compare (List.map fst ok) in
+  let created = List.length (List.filter (fun (_, p) -> p <> None) ok) in
+  Printf.sprintf "%d lines, numbered %s: %d products, %d refused%s" (List.length lines)
+    (String.concat " " (List.map string_of_int numbers))
+    created
+    (List.length ok - created)
+    (if List.length ok = List.length lines then "" else ", some not decoded")
