@@ -309,6 +309,23 @@ module Graphql (Runner : Openapi_runner.RUNNER) : sig
     ?operation_name:string ->
     'a Graphql_select.Page.t ->
     ('a list, Graphql_select_openapi.failure) result Runner.Io.t
+
+  val drain_all :
+    Runner.client ->
+    ?base_url:string ->
+    ?path:string ->
+    ?compact:bool ->
+    ?operation_name:string ->
+    ?batch:int ->
+    'a Graphql_select.Page.t list ->
+    ('a list, Graphql_select_openapi.failure) result list Runner.Io.t
+  (** [drain_all client pages] drains each page of [pages], as {!drain}
+      does, with the next pages of a round sent together, [batch] queries
+      to a request, 10 by default. Shopify limits a request to a cost of
+      1,000 points, and a page costs at least a point for each node that
+      it asks for: a request that costs more is refused, then split in two
+      and sent again. With large pages, a lower [batch] saves the refused
+      requests. *)
 end
 
 (** The parts of a bulk query, which each runner's [bulk_query] puts

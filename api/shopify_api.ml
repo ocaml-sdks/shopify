@@ -276,6 +276,9 @@ module Graphql (Runner : Openapi_runner.RUNNER) = struct
 
   let drain client ?base_url ?(path = path) ?compact ?operation_name page =
     G.drain client ?base_url ~path ?compact ?operation_name page
+
+  let drain_all client ?base_url ?(path = path) ?compact ?operation_name ?batch pages =
+    G.drain_all client ?base_url ~path ?compact ?operation_name ?batch pages
 end
 
 module Bulk = struct

@@ -12,7 +12,7 @@ on:
 # this build.
 env:
   OPENAPI_GEN: git+https://github.com/ocaml-sdks/openapi-gen.git#b12edd18df008606ac92f9506508a1f57c9f200b
-  GRAPHQL_GEN: git+https://github.com/ocaml-sdks/graphql-gen.git#c72ff3a881a62e6433cb45543ccc6eb36c5ebbb6
+  GRAPHQL_GEN: git+https://github.com/ocaml-sdks/graphql-gen.git#0231cffd1aaeb133ea2f90ee96548dd68d2aba06
   PACKAGES: ./shopify-api.opam ./shopify-api-lwt.opam ./shopify-api-eio.opam ./shopify-api-async.opam
 
 jobs:
