@@ -41,9 +41,9 @@ jobs:
       # Queries and bulk queries through the three runners, against a local
       # stand-in for a shop.
       - run: opam exec -- sh checks/local/run.sh
-      # graphql/ and api/version.ml must be what gen/gen-api.sh writes from
-      # gen/spec/ and gen/shopify.keep.
-      - run: opam exec -- ./gen/gen-api.sh && git diff --stat --exit-code -- graphql api
+      # graphql/, storefront/ and api/version.ml must be what gen/gen-api.sh
+      # writes from gen/spec/ and gen/shopify.keep.
+      - run: opam exec -- ./gen/gen-api.sh && git diff --stat --exit-code -- graphql storefront api
       # The API documentation, with no odoc warning.
       - run: opam install odoc
       - run: |

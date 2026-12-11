@@ -3,7 +3,9 @@
 ; and needs the scope write_products; throttle sends queries that Shopify
 ; throttles, and changes nothing. They need
 ; SHOPIFY_SHOP, and SHOPIFY_CLIENT_ID and SHOPIFY_CLIENT_SECRET or
-; SHOPIFY_ACCESS_TOKEN, with the scope read_products.
+; SHOPIFY_ACCESS_TOKEN, with the scope read_products. storefront reads
+; the shop's storefront with the Storefront API, with no token or one of
+; SHOPIFY_STOREFRONT_PRIVATE_TOKEN and SHOPIFY_STOREFRONT_TOKEN.
 (executables
- (names check bulk_mutation throttle)
- (libraries shopify_api shopify_graphql shopify_lwt graphql-select graphql-select-openapi openapi-runtime.runner openapi-lwt-curl jsont lwt lwt.unix))
+ (names check bulk_mutation throttle storefront)
+ (libraries shopify_api shopify_graphql shopify_storefront shopify_lwt graphql-select graphql-select-openapi openapi-runtime.runner openapi-lwt-curl jsont lwt lwt.unix))

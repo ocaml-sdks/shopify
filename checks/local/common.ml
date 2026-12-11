@@ -7,6 +7,13 @@ open Graphql_select.Selection
 let shop = S.Query.shop (let+ name = S.Shop.name and+ currency = S.Shop.currency_code in (name, currency))
 let product_count = S.Query.products_count S.Count.count
 let products = S.Query.products_paged ~first:2 S.Product.title
+module F = Shopify_storefront
+
+let storefront_shop = F.Query.shop F.Shop.name
+let storefront_products = F.Query.products_paged ~first:2 F.Product.title
+let public_token = Openapi_runner.Headers (Shopify_api.Storefront.token_headers (Public "public-test"))
+let private_token = Openapi_runner.Headers (Shopify_api.Storefront.token_headers (Private "private-test"))
+let buyer = Shopify_api.Storefront.buyer_ip_header
 let backoff = { Openapi_runner.Poll.initial = 0.05; multiplier = 1.; max_delay = 0.05 }
 let wrong_token = Openapi_runner.Headers [ ("X-Shopify-Access-Token", "wrong") ]
 (* The stand-in's URL, whose port changes, written SERVER. *)

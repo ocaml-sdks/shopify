@@ -98,6 +98,64 @@ module Api = struct
     match c.base_url with Some _ -> c | None -> { c with base_url = Some (base_url_from_env ?getenv ()) }
 end
 
+module Storefront = struct
+  let base_url ?(version = version) shop = Printf.sprintf "https://%s/api/%s" (host "Storefront.base_url" shop) version
+
+  type token = Public of string | Private of string
+
+  let token_headers = function
+    | Public t -> [ ("X-Shopify-Storefront-Access-Token", t) ]
+    | Private t -> [ ("Shopify-Storefront-Private-Token", t) ]
+
+  let buyer_ip_header ip = ("Shopify-Storefront-Buyer-IP", ip)
+
+  let for_buyer buyer_ip op =
+    match buyer_ip with Some ip -> Openapi_runtime.add_headers [ buyer_ip_header ip ] op | None -> op
+
+  let query_op ?buyer_ip ?compact ?operation_name q =
+    for_buyer buyer_ip (Graphql_select_openapi.Query.op ~path ?compact ?operation_name q)
+
+  let mutation_op ?buyer_ip ?compact ?operation_name m =
+    for_buyer buyer_ip (Graphql_select_openapi.Mutation.op ~path ?compact ?operation_name m)
+
+  let base_url_from_env ?(getenv = Sys.getenv_opt) () =
+    match (env_get getenv "SHOPIFY_STOREFRONT_BASE_URL", env_get getenv "SHOPIFY_SHOP") with
+    | Some b, _ -> b
+    | None, Some shop -> (
+        try base_url shop with Invalid_argument _ -> failwith ("Shopify: SHOPIFY_SHOP is not a shop: " ^ shop))
+    | None, None -> failwith "Shopify: set SHOPIFY_SHOP to the shop, such as my-store"
+
+  module Api = struct
+    include Openapi_runner.Env_api (struct
+      let name = "SHOPIFY_STOREFRONT"
+
+      let base_url =
+        match Sys.getenv_opt "SHOPIFY_SHOP" with
+        | Some shop -> ( try Some (base_url shop) with Invalid_argument _ -> None)
+        | None -> None
+
+      (* None for Env_api, which would require one: the tokens are read
+         below, and their absence is the API's tokenless access. *)
+      let credentials = []
+      let headers = []
+    end)
+
+    let retry_rules = Api.retry_rules
+
+    (* The private token first: a server that has both sends it. *)
+    let config_from_env ?(getenv = Sys.getenv_opt) ?timeout ?retry ?log ?user_agent () =
+      let c = config_from_env ~getenv ?timeout ?retry ?log ?user_agent () in
+      let auth =
+        match (env_get getenv "SHOPIFY_STOREFRONT_PRIVATE_TOKEN", env_get getenv "SHOPIFY_STOREFRONT_TOKEN") with
+        | Some t, _ -> Openapi_runner.Headers (token_headers (Private t))
+        | None, Some t -> Openapi_runner.Headers (token_headers (Public t))
+        | None, None -> Openapi_runner.Headers []
+      in
+      let c = { c with auth } in
+      match c.base_url with Some _ -> c | None -> { c with base_url = Some (base_url_from_env ~getenv ()) }
+  end
+end
+
 (* The scheme, host and port of [url], for [fn]'s errors. *)
 let origin fn url =
   let fail () = failwith (Printf.sprintf "Shopify_api.%s: not a URL: %s" fn url) in

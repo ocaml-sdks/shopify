@@ -3,7 +3,7 @@ opam-version: "2.0"
 synopsis:
   "Run queries to Shopify's Admin API with Lwt, natively and in JavaScript"
 description:
-  "openapi-lwt with the Admin API's shop URL, access token and retry rules, typed queries and mutations, and bulk queries. openapi-lwt is a dune virtual library: link one of openapi-lwt-curl, openapi-lwt-cohttp (native) or openapi-lwt-js (js_of_ocaml / wasm_of_ocaml)."
+  "openapi-lwt with the Admin API's shop URL, access token and retry rules, typed queries and mutations, and bulk queries, and the Storefront API's. openapi-lwt is a dune virtual library: link one of openapi-lwt-curl, openapi-lwt-cohttp (native) or openapi-lwt-js (js_of_ocaml / wasm_of_ocaml)."
 maintainer: ["Jérôme Vouillon <jerome.vouillon@gmail.com>"]
 authors: ["Jérôme Vouillon"]
 license: "ISC"

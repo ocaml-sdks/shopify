@@ -44,6 +44,20 @@ token; it answers 201, with XML, as Google's storage does.
   operation revoke_*     the first time, revokes the tokens of the apps
                         given until then, the one sent with it too: a 401
 
+POST /api/2026-10/graphql.json is the Storefront API. A request that
+carries the Admin API's token gets a 400. The shop's name says which
+token came, the public token public-test or the private one private-test
+(another value gets a 401, whose body is assumed), and the buyer's IP
+address, if any.
+
+  shop                  a shop
+  products              three products, in pages of two
+  operation sf_throttled_*
+                        THROTTLED once, in a 200 with no cost, as
+                        Shopify's documentation shows it; then a shop
+  operation sf_locked_* a 423 whose errors are a string, as Shopify's
+                        documentation shows it
+
 GET /hits/NAME gives how many requests the operation NAME got, and
 /hits/grant_CLIENT how many tokens the app CLIENT got.
 """
@@ -58,6 +72,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = int(sys.argv[1])
 ENDPOINT = "/admin/api/2026-10/graphql.json"
+STOREFRONT = "/api/2026-10/graphql.json"
 LOCK = threading.Lock()
 HITS = {}
 APP_TOKENS = set()
@@ -185,6 +200,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/":
             return self.upload(raw)
         body = json.loads(raw or b"{}")
+        if self.path == STOREFRONT:
+            return self.storefront(body)
         if self.path != ENDPOINT:
             return self.send(404, {"errors": "Not Found: " + self.path})
         name = str(body.get("operationName"))
@@ -195,6 +212,36 @@ class Handler(BaseHTTPRequestHandler):
         if token != "test" and token not in APP_TOKENS:
             return self.send(401, {"errors": "[API] Invalid API key or access token (unrecognized login or wrong password)"})
         self.send(200, answer(body))
+
+    def storefront(self, body):
+        if self.headers.get("X-Shopify-Access-Token") is not None:
+            return self.send(400, {"errors": "the Admin API's token was sent to the Storefront API"})
+        public = self.headers.get("X-Shopify-Storefront-Access-Token")
+        private = self.headers.get("Shopify-Storefront-Private-Token")
+        if public not in (None, "public-test") or private not in (None, "private-test"):
+            return self.send(401, {"errors": "Invalid Storefront access token"})
+        name = body.get("operationName") or ""
+        with LOCK:
+            hits = HITS[name] = HITS.get(name, 0) + 1
+        if name.startswith("sf_throttled") and hits == 1:
+            return self.send(200, {"errors": [{"message": "Throttled", "extensions": {"code": "THROTTLED"}}]})
+        if name.startswith("sf_locked"):
+            return self.send(423, {"errors": "This shop is unavailable"})
+        query = body.get("query", "")
+        variables = body.get("variables") or {}
+        if "products(" in query:
+            start = int(variables.get("after") or 0)
+            first = int(variables.get("first", 50))
+            page = PRODUCTS[start:start + first]
+            end = start + len(page)
+            return self.send(200, {"data": {"products": {"nodes": [{"title": t} for t in page],
+                                   "pageInfo": {"hasNextPage": end < len(PRODUCTS), "endCursor": str(end)}}}})
+        if "shop" in query:
+            who = "private token" if private else "public token" if public else "no token"
+            ip = self.headers.get("Shopify-Storefront-Buyer-IP")
+            return self.send(200, {"data": {"shop": {"name": "Test storefront, %s%s" % (
+                who, ", buyer " + ip if ip else "")}}})
+        return self.send(200, {"errors": [{"message": "the stand-in does not know this query: " + query}]})
 
     def upload(self, raw):
         if self.headers.get("X-Shopify-Access-Token") is not None:

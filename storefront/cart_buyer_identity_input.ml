@@ -1,0 +1,52 @@
+(** The input object [CartBuyerIdentityInput].
+
+The input fields for identifying the buyer associated with a cart. Buyer identity determines {{:https://shopify.dev/docs/storefronts/headless/building-with-the-storefront-api/markets/international-pricing} international pricing} and should match the customer's shipping address.
+
+Used by {{:https://shopify.dev/docs/api/storefront/current/mutations/cartCreate} [cartCreate]} and {{:https://shopify.dev/docs/api/storefront/current/mutations/cartBuyerIdentityUpdate} [cartBuyerIdentityUpdate]} to set contact information, location, and checkout preferences.
+
+Note: Preferences prefill fields at checkout but don't sync back to the cart if overwritten. *)
+
+open Graphql_select
+
+type t = Types.cart_buyer_identity_input
+
+(** [make ()] is the input object with the fields given.
+
+{ul
+ {- [email]: The email address of the buyer that is interacting with the cart.}
+ {- [phone]: The phone number of the buyer that is interacting with the cart.}
+ {- [company_location_id]: The company location of the buyer that is interacting with the cart.}
+ {- [country_code]: The country where the buyer is located.}
+ {- [customer_access_token]: The access token used to identify the customer associated with the cart.}
+ {- [preferences]: A set of preferences tied to the buyer interacting with the cart. Preferences are used to prefill fields in at checkout to streamline information collection. Preferences are not synced back to the cart if they are overwritten.}} *)
+let make ?email ?phone ?company_location_id ?country_code ?customer_access_token
+    ?preferences () : t =
+  Input.make
+    [
+      Input.opt "email" Jsont.string email;
+      Input.opt "phone" Jsont.string phone;
+      Input.opt "companyLocationId" Id.jsont company_location_id;
+      Input.opt "countryCode" Country_code.jsont country_code;
+      Input.opt "customerAccessToken" Jsont.string customer_access_token;
+      Input.opt "preferences" Input.jsont
+        (preferences : Types.cart_preferences_input option);
+    ]
+
+(** [clear_email t] is [t] with [email] set to [null]. *)
+let clear_email (t : t) : t = Input.clear "email" t
+
+(** [clear_phone t] is [t] with [phone] set to [null]. *)
+let clear_phone (t : t) : t = Input.clear "phone" t
+
+(** [clear_company_location_id t] is [t] with [companyLocationId] set to [null]. *)
+let clear_company_location_id (t : t) : t = Input.clear "companyLocationId" t
+
+(** [clear_country_code t] is [t] with [countryCode] set to [null]. *)
+let clear_country_code (t : t) : t = Input.clear "countryCode" t
+
+(** [clear_customer_access_token t] is [t] with [customerAccessToken] set to [null]. *)
+let clear_customer_access_token (t : t) : t =
+  Input.clear "customerAccessToken" t
+
+(** [clear_preferences t] is [t] with [preferences] set to [null]. *)
+let clear_preferences (t : t) : t = Input.clear "preferences" t

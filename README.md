@@ -17,6 +17,9 @@ has those fields and no others. Here, queries are OCaml values:
   webhooks that every public app must handle.
 - **Rate limits** handled as Shopify asks: a throttled query waits until
   the shop's bucket of points holds its cost again, then is sent again.
+- **The Storefront API**, the GraphQL API of a shop's storefront, for
+  buyers: its products, carts and customers, in `Shopify_storefront`,
+  with or without a token.
 
 One client sends them, with Lwt, Eio or Async, natively or, with Lwt, in
 JavaScript and WebAssembly.
@@ -355,6 +358,57 @@ let eio_shop () =
   | Error e -> Format.eprintf "%a@." Graphql_select_openapi.pp_failure e
 ```
 
+### The Storefront API
+
+The Storefront API is the API of a shop's storefront, for buyers rather
+than for the shop's staff: products and collections, search, a cart and
+its checkout, and the customers' accounts. `Shopify_storefront` has the
+whole of its schema, which is small, and each runner a `Storefront`
+module, with its own client:
+
+```ocaml
+module F = Shopify_storefront
+
+let for_sale () =
+  let client = Shopify_lwt.Storefront.Client.from_env () in
+  let open Graphql_select.Selection in
+  let product =
+    let+ title = F.Product.title
+    and+ price = F.Product.price_range (F.Product_price_range.min_variant_price F.Money_v2.amount) in
+    (title, price)
+  in
+  let open Lwt.Syntax in
+  let* r = Shopify_lwt.Storefront.Graphql.query client (F.Query.products_paged ~first:10 product) in
+  let+ r = match r with Ok page -> Shopify_lwt.Storefront.Graphql.drain client page | Error e -> Lwt.return (Error e) in
+  match r with
+  | Ok products ->
+      List.iter (fun (title, F.Types.Decimal price) -> Printf.printf "%s, from %s\n" title price) products
+  | Error e -> Format.eprintf "%a@." Graphql_select_openapi.pp_failure e
+```
+
+Products, collections, search, pages and blogs, and the cart need no
+token: the client reads the shop in `SHOPIFY_SHOP`, and sends no token
+unless `SHOPIFY_STOREFRONT_PRIVATE_TOKEN` or `SHOPIFY_STOREFRONT_TOKEN`
+is set. It never sends the Admin API's token. The other parts, such as
+metafields, menus and customers, need one of two kinds of token, which
+the Headless channel of a shop's admin makes:
+
+- a public token, meant for a browser or a mobile app, where buyers can
+  see it;
+- a private token, meant for a server. A server that queries on behalf
+  of a buyer should give the buyer's IP address, without which Shopify
+  may throttle the queries: with a client of its own, made with the
+  header `Shopify_api.Storefront.buyer_ip_header ip`, or for one query
+  with `Shopify_api.Storefront.query_op ~buyer_ip q` and the runner's
+  `Storefront.Graphql.run`.
+
+The Storefront API has no bucket of points, but a query without a token
+may cost 1,000 points at most, counted as the Admin API counts them, or
+fails with `MAX_COMPLEXITY_EXCEEDED`. Shopify throttles automated
+traffic only, and a throttled query is sent again after a second, twice
+as long at each attempt. The `@inContext` directive, which asks for the
+prices of a country or the text of a language, is not supported yet.
+
 ### API versions
 
 Shopify publishes a version of the API each quarter, named after it,
@@ -368,7 +422,7 @@ the bindings: update the bindings at least once a year.
 
 | Package | What it has |
 |---|---|
-| `shopify-api` | `Shopify_graphql`, in `shopify-api.graphql`: the types of the API, for typed queries. `Shopify_api`: the API's settings, its rate limits, and the parts of a bulk query |
+| `shopify-api` | `Shopify_graphql`, in `shopify-api.graphql`: the types of the API, for typed queries. `Shopify_storefront`, in `shopify-api.storefront`: those of the Storefront API. `Shopify_api`: the APIs' settings, their rate limits, and the parts of a bulk query |
 | `shopify-api-lwt` | The runner for Lwt: link `openapi-lwt-curl` or `openapi-lwt-cohttp` natively, or `openapi-lwt-js` in JavaScript |
 | `shopify-api-eio` | The runner for Eio (OCaml 5.1 or later) |
 | `shopify-api-async` | The runner for Async (OCaml 5.1 or later) |
@@ -416,7 +470,8 @@ dune build
 The checks:
 
 - `checks/local/run.sh` sends queries, a throttled query, bulk queries,
-  a bulk mutation and requests with an app's tokens through the three
+  a bulk mutation, requests with an app's tokens and the Storefront API's
+  queries, with each kind of token, through the three
   runners to a local stand-in for a shop, with no shop and no network.
 - `checks/live/check.exe` reads a shop: its currency, its products page
   by page and by their IDs, and a bulk query of its products. It changes no data, but
@@ -428,6 +483,15 @@ The checks:
   about twice what the shop's bucket of points holds: Shopify throttles
   some, and the client sends them again once the bucket has refilled. It
   changes no data, and needs the same variables as `check.exe`.
+- `checks/live/storefront.exe` reads a shop's storefront with the
+  Storefront API: its currency and its products, page by page. It
+  changes nothing, and needs `SHOPIFY_SHOP` only; it sends
+  `SHOPIFY_STOREFRONT_PRIVATE_TOKEN` or `SHOPIFY_STOREFRONT_TOKEN` if
+  set. A query that fails prints why, and the others still run. A shop
+  whose online store has a password, as a development store's has,
+  refuses queries without a token: `Online Store channel is locked.
+  (BAD_REQUEST)`. A private token of the Headless channel is accepted
+  there, and gives the products published to that channel.
 - `checks/live/bulk_mutation.exe` creates two products in a shop with a
   bulk mutation, whose second line Shopify refuses, then deletes the
   products it created. It needs the same variables, with the scope

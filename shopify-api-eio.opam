@@ -2,7 +2,7 @@
 opam-version: "2.0"
 synopsis: "Run queries to Shopify's Admin API with Eio"
 description:
-  "openapi-eio (cohttp-eio, with TLS from tls-eio) with the Admin API's shop URL, access token and retry rules, typed queries and mutations, and bulk queries."
+  "openapi-eio (cohttp-eio, with TLS from tls-eio) with the Admin API's shop URL, access token and retry rules, typed queries and mutations, and bulk queries, and the Storefront API's."
 maintainer: ["Jérôme Vouillon <jerome.vouillon@gmail.com>"]
 authors: ["Jérôme Vouillon"]
 license: "ISC"

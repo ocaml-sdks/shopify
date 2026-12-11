@@ -66,7 +66,27 @@ let main () =
   G.query (app_client (app ~secret:false "app_async_wrong")) shop >>= fun r ->
   line "an app with a wrong secret" (show shop_line r);
   G.query (Shopify_async.from_env ~getenv:(app_env "env_async") ()) shop >>= fun r ->
-  hits "grant_env_async" >>| fun n ->
-  line "an app, from the environment" (show shop_line r ^ ", tokens: " ^ n)
+  hits "grant_env_async" >>= fun n ->
+  line "an app, from the environment" (show shop_line r ^ ", tokens: " ^ n);
+  let module SF = Shopify_async.Storefront in
+  let client = SF.Client.from_env () in
+  SF.Graphql.query client storefront_shop >>= fun r ->
+  line "storefront" (show Fun.id r);
+  SF.Graphql.query client storefront_products >>= fun r ->
+  (match r with Ok page -> SF.Graphql.drain client page | Error e -> return (Error e)) >>= fun r ->
+  line "storefront products, every page" (show (String.concat ", ") r);
+  SF.Graphql.query (SF.Client.make public_token) storefront_shop >>= fun r ->
+  line "storefront, a public token" (show Fun.id r);
+  SF.Graphql.run (SF.Client.make private_token) (Shopify_api.Storefront.query_op ~buyer_ip:"203.0.113.7" storefront_shop)
+  >>= fun r ->
+  line "storefront, a private token" (show Fun.id r);
+  SF.Graphql.query (SF.Client.make ~headers:[ buyer "198.51.100.4" ] private_token) storefront_shop >>= fun r ->
+  line "storefront, a buyer's client" (show Fun.id r);
+  SF.Graphql.query ~operation_name:"sf_throttled_async" client storefront_shop >>= fun r ->
+  hits "sf_throttled_async" >>= fun n ->
+  line "storefront, throttled once" (show Fun.id r ^ ", requests: " ^ n);
+  SF.Graphql.query ~operation_name:"sf_locked_async" client storefront_shop >>= fun r ->
+  hits "sf_locked_async" >>| fun n ->
+  line "storefront, a locked shop" (show Fun.id r ^ ", requests: " ^ n)
 
 let () = Thread_safe.block_on_async_exn main

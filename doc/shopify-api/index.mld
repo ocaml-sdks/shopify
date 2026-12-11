@@ -23,7 +23,12 @@ let titles client =
    {!Shopify_graphql.Product}, {!Shopify_graphql.Order} and
    {!Shopify_graphql.Customer}, and the roots {!Shopify_graphql.Query}
    and {!Shopify_graphql.Mutation}.}
-{- {!Shopify_api}: the API's settings, the cost of a query, and the
+{- {!Shopify_storefront}, in the library [shopify-api.storefront]: the
+   types of the Storefront API, the API of a shop's storefront, for its
+   buyers, such as {!Shopify_storefront.Product} and
+   {!Shopify_storefront.Cart}, and the roots {!Shopify_storefront.Query}
+   and {!Shopify_storefront.Mutation}.}
+{- {!Shopify_api}: the APIs' settings, the cost of a query, and the
    parts of a bulk query.}}
 
 {1 The packages}
@@ -36,4 +41,4 @@ let titles client =
    {{:https://ocaml-sdks.github.io/shopify/shopify-api-async/index.html}shopify-api-async}: the runners,
    which send queries with Lwt, Eio or Async, and run bulk queries.}}
 
-{!modules: Shopify_api Shopify_graphql}
+{!modules: Shopify_api Shopify_graphql Shopify_storefront}

@@ -96,6 +96,96 @@ val app_from_env :
     Raises [Failure] if only one of the client ID and secret is set, or as
     {!base_url_from_env} does. *)
 
+(** {1 The Storefront API}
+
+    The Storefront API is the GraphQL API of a shop's storefront, for
+    buyers: its products and collections, a cart and its checkout, and
+    the customers' accounts. Its types are those of
+    [shopify-api.storefront] ([Shopify_storefront]), and its endpoint is
+    [/api/2026-10/graphql.json] in the shop, rather than the Admin API's
+    [/admin/api/...]. The runners' [Storefront] modules send its queries.
+
+    Its products, collections, search, pages and blogs, and the cart, need
+    no token. Others, such as the product tags, metafields, menus and
+    customers, need one of two kinds:
+    - a public token, sent in [X-Shopify-Storefront-Access-Token], meant
+      for a browser or a mobile app, where buyers can see it;
+    - a private token, sent in [Shopify-Storefront-Private-Token], meant
+      for a server. A server that queries on behalf of a buyer should give
+      the buyer's IP address with each query ({!Storefront.query_op}),
+      without which Shopify may throttle its queries and protect fewer of
+      them from bots.
+
+    The Headless channel of a shop's admin makes both kinds of tokens; the
+    Admin API's [storefrontAccessTokenCreate] makes public ones. *)
+module Storefront : sig
+  val base_url : ?version:string -> string -> string
+  (** [base_url shop] is the base URL of the Storefront API of [shop],
+      such as [https://my-store.myshopify.com/api/2026-10] for
+      ["my-store"]. Raises [Invalid_argument] as {!val-base_url} does. *)
+
+  type token =
+    | Public of string  (** A public access token. *)
+    | Private of string  (** A private access token, for a server. *)
+
+  val token_headers : token -> (string * string) list
+  (** [token_headers t] is the header that sends [t]. *)
+
+  val buyer_ip_header : string -> string * string
+  (** [buyer_ip_header ip] is the header [Shopify-Storefront-Buyer-IP],
+      which says that a query is made on behalf of the buyer whose IP
+      address is [ip]. A client made with it, as
+      [Storefront.Client.make ~headers:[ buyer_ip_header ip ] auth], sends
+      it with every request, the next pages' too. *)
+
+  val query_op :
+    ?buyer_ip:string ->
+    ?compact:bool ->
+    ?operation_name:string ->
+    'a Graphql_select.Query.t ->
+    ('a, Graphql_select.Error.t) result Openapi_runtime.op
+  (** [query_op ~buyer_ip q] is the operation of the query [q], sent to
+      {!path} on behalf of the buyer whose IP address is [buyer_ip], in
+      the header [Shopify-Storefront-Buyer-IP]: to run with the runners'
+      [Storefront.Graphql.run]. The queries of the next pages, which
+      [drain] makes, do not have it: a client made with
+      {!buyer_ip_header} sends it with all of them. *)
+
+  val mutation_op :
+    ?buyer_ip:string ->
+    ?compact:bool ->
+    ?operation_name:string ->
+    'a Graphql_select.Mutation.t ->
+    ('a, Graphql_select.Error.t) result Openapi_runtime.op
+  (** [mutation_op ~buyer_ip m] is as {!query_op}, for the mutation [m],
+      such as [cartLinesAdd]. *)
+
+  (** The API's settings, for the runners: [Openapi_lwt.Make
+      (Shopify_api.Storefront.Api)], which the runners' [Storefront]
+      modules are.
+
+      From the environment:
+      - [SHOPIFY_SHOP], the shop, as for the Admin API, gives the base URL
+        ({!base_url}). [SHOPIFY_STOREFRONT_BASE_URL] replaces it, for a test
+        server.
+      - [SHOPIFY_STOREFRONT_PRIVATE_TOKEN], a private token, or else
+        [SHOPIFY_STOREFRONT_TOKEN], a public one. Without either, queries
+        are sent without a token. The Admin API's token is never sent.
+      - [SHOPIFY_STOREFRONT_LOG=debug] logs every request on stderr.
+
+      Its retry rules are the Admin API's ({!classify}): a throttled query
+      is sent again after a second, twice as long at each attempt, since
+      the Storefront API reports no cost. The runners'
+      [Storefront.Client.from_env] fails at once without a shop, with a
+      message that names [SHOPIFY_SHOP]. *)
+  module Api : Openapi_runner.API
+
+  val base_url_from_env : ?getenv:(string -> string option) -> unit -> string
+  (** [base_url_from_env ()] is [SHOPIFY_STOREFRONT_BASE_URL], or else the
+      base URL of the shop in [SHOPIFY_SHOP]. Raises [Failure] as
+      {!Shopify_api.base_url_from_env} does. *)
+end
+
 (** {1 Webhooks}
 
     Shopify sends each event that an app subscribes to as a [POST] request

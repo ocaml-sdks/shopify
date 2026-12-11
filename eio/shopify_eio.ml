@@ -1,5 +1,10 @@
 include Openapi_eio.Make (Shopify_api.Api)
 module Graphql = Shopify_api.Graphql (Runner)
+
+module Storefront = struct
+  include Openapi_eio.Make (Shopify_api.Storefront.Api)
+  module Graphql = Shopify_api.Graphql (Runner)
+end
 module B = Shopify_api.Bulk
 
 module Lock = struct

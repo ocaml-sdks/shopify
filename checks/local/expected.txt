@@ -15,3 +15,10 @@ an app's token, revoked                Test shop, EUR, tokens: 2
 bulk query, an app's token             5 lines: 2 products, 3 variants
 an app with a wrong secret             request failed: HTTP 400, code invalid_request: OAuth error invalid_request (HTTP 400 from SERVER/admin/oauth/access_token): Missing or invalid client secret
 an app, from the environment           Test shop, EUR, tokens: 1
+storefront                             Test storefront, no token
+storefront products, every page        Red shirt, Blue shirt, Green hat
+storefront, a public token             Test storefront, public token
+storefront, a private token            Test storefront, private token, buyer 203.0.113.7
+storefront, a buyer's client           Test storefront, private token, buyer 198.51.100.4
+storefront, throttled once             Test storefront, no token, requests: 2
+storefront, a locked shop              request failed: HTTP 423: This shop is unavailable, requests: 1

@@ -19,6 +19,20 @@ include Openapi_lwt.S
     GraphQL endpoint: [Graphql.query client q]. *)
 module Graphql : module type of Shopify_api.Graphql (Runner)
 
+(** The Storefront API ({{!Shopify_api.Storefront}[Shopify_api.Storefront]}):
+    the same runner, made for its settings
+    ({{!Shopify_api.Storefront.Api}[Shopify_api.Storefront.Api]}), and its
+    typed queries, built with the modules of [shopify-api.storefront]
+    ([Shopify_storefront]). [Storefront.Client.from_env] reads the shop in
+    [SHOPIFY_SHOP] and a token in [SHOPIFY_STOREFRONT_PRIVATE_TOKEN] or
+    [SHOPIFY_STOREFRONT_TOKEN], if any, and never sends the Admin API's
+    token. *)
+module Storefront : sig
+  include Openapi_lwt.S
+
+  module Graphql : module type of Shopify_api.Graphql (Runner)
+end
+
 val app_credentials : ?margin:float -> Client.t -> Openapi_oauth2.client -> Client.credentials
 (** [app_credentials http app] is a credentials provider ([Client.make
     ~credentials]) that sends the tokens of [app], made with

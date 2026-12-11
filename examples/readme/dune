@@ -10,5 +10,5 @@
  (name readme_examples)
  (modules readme)
  (enabled_if (and (= %{profile} dev) %{bin-available:ocaml-mdx}))
- (libraries shopify_api shopify_graphql shopify_lwt shopify_eio graphql-select graphql-select-openapi openapi-runtime
+ (libraries shopify_api shopify_graphql shopify_storefront shopify_lwt shopify_eio graphql-select graphql-select-openapi openapi-runtime
   openapi-runtime.runner openapi-lwt openapi-lwt-curl openapi-eio jsont lwt lwt.unix eio eio_main))

@@ -69,4 +69,26 @@ let () =
      let* r = G.query (Shopify_lwt.from_env ~getenv:(app_env "env_lwt") ()) shop in
      let* n = hits "grant_env_lwt" in
      line "an app, from the environment" (show shop_line r ^ ", tokens: " ^ n);
+     let module SF = Shopify_lwt.Storefront in
+     let client = SF.Client.from_env () in
+     let* r = SF.Graphql.query client storefront_shop in
+     line "storefront" (show Fun.id r);
+     let* r = SF.Graphql.query client storefront_products in
+     let* r = match r with Ok page -> SF.Graphql.drain client page | Error e -> Lwt.return (Error e) in
+     line "storefront products, every page" (show (String.concat ", ") r);
+     let* r = SF.Graphql.query (SF.Client.make public_token) storefront_shop in
+     line "storefront, a public token" (show Fun.id r);
+     let* r =
+       SF.Graphql.run (SF.Client.make private_token)
+         (Shopify_api.Storefront.query_op ~buyer_ip:"203.0.113.7" storefront_shop)
+     in
+     line "storefront, a private token" (show Fun.id r);
+     let* r = SF.Graphql.query (SF.Client.make ~headers:[ buyer "198.51.100.4" ] private_token) storefront_shop in
+     line "storefront, a buyer's client" (show Fun.id r);
+     let* r = SF.Graphql.query ~operation_name:"sf_throttled_lwt" client storefront_shop in
+     let* n = hits "sf_throttled_lwt" in
+     line "storefront, throttled once" (show Fun.id r ^ ", requests: " ^ n);
+     let* r = SF.Graphql.query ~operation_name:"sf_locked_lwt" client storefront_shop in
+     let* n = hits "sf_locked_lwt" in
+     line "storefront, a locked shop" (show Fun.id r ^ ", requests: " ^ n);
      Lwt.return_unit)

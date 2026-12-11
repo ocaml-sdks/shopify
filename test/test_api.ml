@@ -71,6 +71,23 @@ let () =
       ("429", 429, {|{"errors":"Exceeded 2 calls per second for api client."}|});
       ("503", 503, "");
     ];
+  (* The Storefront API's: THROTTLED, MAX_COMPLEXITY_EXCEEDED and the 423
+     with the bodies of Shopify's documentation; those of the 430 and the
+     402 are made up. *)
+  print_endline "classify, the Storefront API";
+  let rules = Shopify_api.Storefront.Api.retry_rules in
+  List.iter
+    (fun (name, status, body) -> Printf.printf "  %-26s %s\n" name (verdict (rules.classify ~now:0. ~status ~headers:[] body)))
+    [
+      ("throttled", 200, {|{"errors":[{"message":"Throttled","extensions":{"code":"THROTTLED"}}]}|});
+      ( "complexity exceeded",
+        200,
+        {|{"errors":[{"message":"Complexity exceeded","extensions":{"code":"MAX_COMPLEXITY_EXCEEDED","cost":1250,"maxCost":1000}}]}|}
+      );
+      ("430", 430, {|{"errors":"Security Rejection"}|});
+      ("423", 423, {|{"errors":"This shop is unavailable"}|});
+      ("402", 402, {|{"errors":"Unavailable Shop"}|});
+    ];
   print_endline "webhooks";
   (* The signature that Python's hmac module computes for this body, with
      the key "hush". *)
@@ -142,6 +159,38 @@ let () =
       ("a shop", [ ("SHOPIFY_SHOP", "my-store"); ("SHOPIFY_ACCESS_TOKEN", "t") ]);
       ("a test server", [ ("SHOPIFY_BASE_URL", "http://127.0.0.1:8791/admin/api/2026-10"); ("SHOPIFY_ACCESS_TOKEN", "t") ]);
       ("no shop", [ ("SHOPIFY_ACCESS_TOKEN", "t") ]);
+    ]
+
+(* The Storefront API's settings: the shop's base URL, and the token,
+   private first, or none; never the Admin API's. *)
+let () =
+  print_endline "Storefront";
+  Printf.printf "  %-26s %s\n" "base_url" (Shopify_api.Storefront.base_url "my-store");
+  Printf.printf "  %-26s %s\n" "base_url, a host" (Shopify_api.Storefront.base_url ~version:"2027-01" "shop.example.com");
+  Printf.printf "  %-26s %s\n" "base_url, a URL"
+    (match Shopify_api.Storefront.base_url "https://my-store.myshopify.com" with
+    | s -> s
+    | exception Invalid_argument m -> "Invalid_argument: " ^ m);
+  let env l v = List.assoc_opt v l in
+  let auth = function
+    | Openapi_runner.Headers [] -> "no token"
+    | Openapi_runner.Headers l -> String.concat ", " (List.map (fun (n, v) -> n ^ ": " ^ v) l)
+    | Openapi_runner.Token _ -> "a bearer token?!"
+  in
+  List.iter
+    (fun (name, l) ->
+      Printf.printf "  %-26s %s\n" name
+        (match Shopify_api.Storefront.Api.config_from_env ~getenv:(env l) () with
+        | c -> Printf.sprintf "%s, %s" (Option.value c.base_url ~default:"no base URL") (auth c.auth)
+        | exception Failure m -> "Failure: " ^ m))
+    [
+      ("tokenless", [ ("SHOPIFY_SHOP", "my-store"); ("SHOPIFY_ACCESS_TOKEN", "admin") ]);
+      ("a public token", [ ("SHOPIFY_SHOP", "my-store"); ("SHOPIFY_STOREFRONT_TOKEN", "pub") ]);
+      ( "both tokens",
+        [ ("SHOPIFY_SHOP", "my-store"); ("SHOPIFY_STOREFRONT_TOKEN", "pub"); ("SHOPIFY_STOREFRONT_PRIVATE_TOKEN", "priv") ] );
+      ("a test server", [ ("SHOPIFY_STOREFRONT_BASE_URL", "http://127.0.0.1:8791/api/2026-10") ]);
+      ("the Admin API's test server", [ ("SHOPIFY_BASE_URL", "http://127.0.0.1:8791/admin/api/2026-10") ]);
+      ("no shop", [ ("SHOPIFY_STOREFRONT_TOKEN", "pub") ]);
     ]
 
 (* Deliveries: the headers, in any case, the signature with the secret or

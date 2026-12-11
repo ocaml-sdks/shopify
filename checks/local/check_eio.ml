@@ -50,4 +50,21 @@ let () =
   line "bulk query, an app's token" (bulk ~client "{ products { edges { node { id title variants { edges { node { id title } } } } } } }");
   line "an app with a wrong secret" (show shop_line (G.query (app_client (app ~secret:false "app_eio_wrong")) shop));
   let r = G.query (Shopify_eio.from_env ~getenv:(app_env "env_eio") conn) shop in
-  line "an app, from the environment" (show shop_line r ^ ", tokens: " ^ hits "grant_env_eio")
+  line "an app, from the environment" (show shop_line r ^ ", tokens: " ^ hits "grant_env_eio");
+  let module SF = Shopify_eio.Storefront in
+  let client = SF.Client.from_env conn in
+  line "storefront" (show Fun.id (SF.Graphql.query client storefront_shop));
+  let r = match SF.Graphql.query client storefront_products with Ok page -> SF.Graphql.drain client page | Error e -> Error e in
+  line "storefront products, every page" (show (String.concat ", ") r);
+  line "storefront, a public token" (show Fun.id (SF.Graphql.query (SF.Client.make public_token conn) storefront_shop));
+  let r =
+    SF.Graphql.run (SF.Client.make private_token conn)
+      (Shopify_api.Storefront.query_op ~buyer_ip:"203.0.113.7" storefront_shop)
+  in
+  line "storefront, a private token" (show Fun.id r);
+  let r = SF.Graphql.query (SF.Client.make ~headers:[ buyer "198.51.100.4" ] private_token conn) storefront_shop in
+  line "storefront, a buyer's client" (show Fun.id r);
+  let r = SF.Graphql.query ~operation_name:"sf_throttled_eio" client storefront_shop in
+  line "storefront, throttled once" (show Fun.id r ^ ", requests: " ^ hits "sf_throttled_eio");
+  let r = SF.Graphql.query ~operation_name:"sf_locked_eio" client storefront_shop in
+  line "storefront, a locked shop" (show Fun.id r ^ ", requests: " ^ hits "sf_locked_eio")

@@ -3,7 +3,7 @@ opam-version: "2.0"
 synopsis:
   "Typed queries to Shopify's Admin API, generated from its GraphQL schema"
 description:
-  "Shopify's Admin API is a GraphQL API. shopify-api.graphql has a module per type of the part of its schema that most apps use (the shop, products and collections, orders and fulfillments, customers, inventory, metafields, webhook subscriptions, bulk operations), to build typed queries with graphql-select. shopify-api has the API's settings: the URL of a shop, its access token, and retry rules that wait as long as the query cost needs. Run the queries with shopify-api-lwt, shopify-api-eio or shopify-api-async."
+  "Shopify's Admin API is a GraphQL API. shopify-api.graphql has a module per type of the part of its schema that most apps use (the shop, products and collections, orders and fulfillments, customers, inventory, metafields, webhook subscriptions, bulk operations), to build typed queries with graphql-select. shopify-api.storefront has the whole schema of the Storefront API, for a shop's buyers. shopify-api has the APIs' settings: the URL of a shop, its access tokens, and retry rules that wait as long as the query cost needs. Run the queries with shopify-api-lwt, shopify-api-eio or shopify-api-async."
 maintainer: ["Jérôme Vouillon <jerome.vouillon@gmail.com>"]
 authors: ["Jérôme Vouillon"]
 license: "ISC"

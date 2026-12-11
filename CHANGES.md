@@ -15,6 +15,13 @@ The first version.
   in `X-Shopify-Access-Token`, the cost of a query (`Cost`), and retry
   rules that wait until the shop's bucket holds a throttled query's
   cost; the parts of a bulk query (`Bulk`).
+- `shopify-api.storefront`, `Shopify_storefront`: the whole schema of
+  the Storefront API, version 2026-10. `Shopify_api.Storefront` has its
+  settings: the shop's `/api/` base URL, a public or private token, or
+  none, read from `SHOPIFY_STOREFRONT_PRIVATE_TOKEN` or
+  `SHOPIFY_STOREFRONT_TOKEN`, never the Admin API's, and the buyer's IP
+  address (`query_op ~buyer_ip`). Each runner has a `Storefront` module,
+  with its client and its typed queries.
 - `shopify-api-lwt`, `shopify-api-eio` and `shopify-api-async`: the
   runners, with typed queries and mutations sent to the shop's endpoint
   (`Graphql`), pages followed (`drain`, and `drain_all` for many
