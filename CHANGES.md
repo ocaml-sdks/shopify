@@ -33,9 +33,10 @@ The first version.
   connections, with their next pages in one request), objects by their
   IDs (`Graphql.lookup`, with a type module's `lookup`, such as
   `Product.lookup`), queries that depend on each other's results in
-  rounds (`Graphql.fetch`), and `bulk_query`, which starts a bulk
-  query, waits for it and reads its results as they come, without
-  credentials.
+  rounds (`Graphql.fetch`), each request of these under 1,000 points
+  by Shopify's rule (`Graphql_select.Cost.shopify`), and `bulk_query`,
+  which starts a bulk query, waits for it and reads its results as they
+  come, without credentials.
 - An app's tokens, from its client ID and secret: `Shopify_api.app` and
   the runners' `app_credentials`, a credentials provider that asks for a
   token with OAuth's client credentials grant when a request first

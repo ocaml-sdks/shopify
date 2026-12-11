@@ -547,15 +547,16 @@ module Graphql (Runner : Openapi_runner.RUNNER) : sig
     ?compact:bool ->
     ?operation_name:string ->
     ?batch:int ->
+    ?cost:Graphql_select.Cost.t ->
     'a Graphql_select.Page.t list ->
     ('a list, Graphql_select_openapi.failure) result list Runner.Io.t
   (** [drain_all client pages] drains each page of [pages], as {!drain}
       does, with the next pages of a round sent together, [batch] queries
       to a request, 10 by default. Shopify limits a request to a cost of
-      1,000 points, and a page costs at least a point for each node that
-      it asks for: a request that costs more is refused, then split in two
-      and sent again. With large pages, a lower [batch] saves the refused
-      requests. *)
+      1,000 points: a request holds no more queries than [cost] allows,
+      by their estimates, Shopify's rule by default
+      ([Graphql_select.Cost.shopify]), and one that Shopify still refuses
+      is split in two and sent again. *)
 
   val lookup :
     Runner.client ->
@@ -564,14 +565,17 @@ module Graphql (Runner : Openapi_runner.RUNNER) : sig
     ?compact:bool ->
     ?operation_name:string ->
     ?batch:int ->
+    ?cost:Graphql_select.Cost.t ->
     ('k Graphql_select.Id.t list -> ('a option, Graphql_select.Error.t) result list Graphql_select.Query.t) ->
     'k Graphql_select.Id.t list ->
     ('a option, Graphql_select_openapi.failure) result list Runner.Io.t
   (** [lookup client nodes ids] is the result of each ID of [ids], from
       the queries [nodes chunk], with [nodes] the [lookup] of a type
       module, such as [Product.lookup Product.title], and [chunk] up to
-      [batch] of the IDs, 100 by default. A request that costs more than
-      Shopify allows is split in two and sent again. *)
+      [batch] of the IDs, 100 by default. A chunk that would cost more
+      than [cost] allows, Shopify's rule by default, is halved before it
+      is sent, and a request that Shopify still refuses is split in two
+      and sent again. *)
 
   val fetch :
     Runner.client ->
@@ -581,13 +585,15 @@ module Graphql (Runner : Openapi_runner.RUNNER) : sig
     ?operation_name:string ->
     ?batch:int ->
     ?ids:int ->
+    ?cost:Graphql_select.Cost.t ->
     'a Graphql_select_openapi.Fetch.t ->
     ('a, Graphql_select_openapi.failure) result Runner.Io.t
   (** [fetch client t] runs [t], queries that depend on each other's
       results, a round at a time: the queries of a round, [batch] to a
       request, 10 by default, and its lookups by ID, [ids] to a [nodes]
-      field, 100 by default. A request that costs more than Shopify allows
-      is split in two and sent again. *)
+      field, 100 by default. A request holds no more than [cost] allows,
+      Shopify's rule by default, and one that Shopify still refuses is
+      split in two and sent again. *)
 end
 
 (** The parts of a bulk query, which each runner's [bulk_query] puts

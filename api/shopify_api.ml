@@ -635,14 +635,16 @@ module Graphql (Runner : Openapi_runner.RUNNER) = struct
   let drain client ?base_url ?(path = path) ?compact ?operation_name page =
     G.drain client ?base_url ~path ?compact ?operation_name page
 
-  let drain_all client ?base_url ?(path = path) ?compact ?operation_name ?batch pages =
-    G.drain_all client ?base_url ~path ?compact ?operation_name ?batch pages
+  let cost = Graphql_select.Cost.shopify ()
 
-  let lookup client ?base_url ?(path = path) ?compact ?operation_name ?batch nodes ids =
-    G.lookup client ?base_url ~path ?compact ?operation_name ?batch nodes ids
+  let drain_all client ?base_url ?(path = path) ?compact ?operation_name ?batch ?(cost = cost) pages =
+    G.drain_all client ?base_url ~path ?compact ?operation_name ?batch ~cost pages
 
-  let fetch client ?base_url ?(path = path) ?compact ?operation_name ?batch ?ids t =
-    G.fetch client ?base_url ~path ?compact ?operation_name ?batch ?ids t
+  let lookup client ?base_url ?(path = path) ?compact ?operation_name ?batch ?(cost = cost) nodes ids =
+    G.lookup client ?base_url ~path ?compact ?operation_name ?batch ~cost nodes ids
+
+  let fetch client ?base_url ?(path = path) ?compact ?operation_name ?batch ?ids ?(cost = cost) t =
+    G.fetch client ?base_url ~path ?compact ?operation_name ?batch ?ids ~cost t
 end
 
 module Bulk = struct

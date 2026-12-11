@@ -1,0 +1,5 @@
+; Checks Shopify's cost rule against the public proxy of Shopify's
+; documentation, a read-only demo shop that needs no credentials: run.sh.
+(executable
+ (name cost)
+ (libraries shopify_graphql graphql-select jsont jsont.bytesrw))

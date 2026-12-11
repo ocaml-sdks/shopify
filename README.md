@@ -258,6 +258,14 @@ A query that costs more than 1,000 points, whatever the bucket, fails
 with the code `MAX_COST_EXCEEDED`: ask for fewer nodes at a time, or use
 a bulk query. `Shopify_api.Cost.of_body` reads a response's cost.
 
+`Graphql.drain_all`, `Graphql.fetch` and `Graphql.lookup` send many
+queries in one request, so they estimate each query's cost before they
+send it, with `Graphql_select.Cost.shopify`, and put no more queries in
+a request than 1,000 points allow. Shopify does not publish how it
+counts a connection; the rule gives the costs that its public proxy
+reported for the queries of `checks/proxy/run.sh`. A request that
+Shopify refuses anyway is split in two and sent again.
+
 ### Bulk queries
 
 A bulk query runs over all the objects of a shop, without pages and
@@ -443,7 +451,10 @@ the Headless channel of a shop's admin makes:
 
 The Storefront API has no bucket of points, but a query without a token
 may cost 1,000 points at most, counted as the Admin API counts them, or
-fails with `MAX_COMPLEXITY_EXCEEDED`. Shopify throttles automated
+fails with `MAX_COMPLEXITY_EXCEEDED`. `Storefront.Graphql`'s
+`drain_all`, `fetch` and `lookup` keep their requests under that limit
+by the Admin API's rule, which estimates a little more than the
+Storefront API counts. Shopify throttles automated
 traffic only, and a throttled query is sent again after a second, twice
 as long at each attempt.
 
@@ -544,6 +555,10 @@ The checks:
   bulk mutation, whose second line Shopify refuses, then deletes the
   products it created. It needs the same variables, with the scope
   `write_products`.
+- `checks/proxy/run.sh` sends typed queries to the public proxy of
+  Shopify's documentation, a demo shop that needs no credentials, and
+  prints the cost that `Graphql_select.Cost.shopify` estimates for each
+  beside the one that Shopify reports.
 
 ## License
 
