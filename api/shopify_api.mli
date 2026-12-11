@@ -63,7 +63,10 @@ val path : string
       shop, sent in the header [X-Shopify-Access-Token].
     - [SHOPIFY_LOG=debug] logs every request on stderr.
 
-    Its retry rules wait out the query cost's limit ({!classify}). *)
+    Its retry rules wait out the query cost's limit ({!classify}). The
+    runners' [Client.from_env] takes the shop's base URL as
+    {!base_url_from_env} does, from its [getenv] too, and fails at once
+    without one, with a message that names [SHOPIFY_SHOP]. *)
 module Api : Openapi_runner.API
 
 val base_url_from_env : ?getenv:(string -> string option) -> unit -> string

@@ -30,7 +30,8 @@ The first version.
   rejects it. The runners' `from_env` reads an app's client ID and
   secret in `SHOPIFY_CLIENT_ID` and `SHOPIFY_CLIENT_SECRET`, or else the
   token in `SHOPIFY_ACCESS_TOKEN`, and fails with a message that names
-  `SHOPIFY_SHOP` when the shop is missing or is not one.
+  `SHOPIFY_SHOP` when the shop is missing or is not one, and so does
+  their `Client.from_env`.
 - Webhooks: `Shopify_api.Webhook.verify` checks the signature of a
   delivery (`X-Shopify-Hmac-Sha256`) with the app's client secret, and
   `Webhook.receive` reads its headers too, with the previous secret

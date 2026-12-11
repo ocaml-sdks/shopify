@@ -64,6 +64,15 @@ let classify ~now ~status ~headers body =
       | None -> Openapi_runner.Retry.Rate_limit r)
   | v -> v
 
+let env_get getenv v = match getenv v with Some s when String.trim s <> "" -> Some (String.trim s) | _ -> None
+
+let base_url_from_env ?(getenv = Sys.getenv_opt) () =
+  match (env_get getenv "SHOPIFY_BASE_URL", env_get getenv "SHOPIFY_SHOP") with
+  | Some b, _ -> b
+  | None, Some shop -> (
+      try base_url shop with Invalid_argument _ -> failwith ("Shopify: SHOPIFY_SHOP is not a shop: " ^ shop))
+  | None, None -> failwith "Shopify: set SHOPIFY_SHOP to the shop, such as my-store"
+
 module Api = struct
   include Openapi_runner.Env_api (struct
     let name = "SHOPIFY"
@@ -80,6 +89,13 @@ module Api = struct
   end)
 
   let retry_rules = { Openapi_runner.Retry.default_rules with classify; rate_limit_delay = 1. }
+
+  (* The settings of the runners' [Client.from_env]: the shop's base URL,
+     from [getenv] too, or a failure that names SHOPIFY_SHOP, rather than
+     the runner's at the first request. *)
+  let config_from_env ?getenv ?timeout ?retry ?log ?user_agent () =
+    let c = config_from_env ?getenv ?timeout ?retry ?log ?user_agent () in
+    match c.base_url with Some _ -> c | None -> { c with base_url = Some (base_url_from_env ?getenv ()) }
 end
 
 (* The scheme, host and port of [url], for [fn]'s errors. *)
@@ -93,14 +109,6 @@ let origin fn url =
       | None -> if String.length url > i + 3 then url else fail ())
   | _ -> fail ()
 
-let env_get getenv v = match getenv v with Some s when String.trim s <> "" -> Some (String.trim s) | _ -> None
-
-let base_url_from_env ?(getenv = Sys.getenv_opt) () =
-  match (env_get getenv "SHOPIFY_BASE_URL", env_get getenv "SHOPIFY_SHOP") with
-  | Some b, _ -> b
-  | None, Some shop -> (
-      try base_url shop with Invalid_argument _ -> failwith ("Shopify: SHOPIFY_SHOP is not a shop: " ^ shop))
-  | None, None -> failwith "Shopify: set SHOPIFY_SHOP to the shop, such as my-store"
 
 let app_from_env ?(getenv = Sys.getenv_opt) ?timeout ?retry ?log ?user_agent () =
   let get = env_get getenv in

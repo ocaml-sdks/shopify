@@ -127,6 +127,23 @@ let () =
       ("not a shop", [ ("SHOPIFY_SHOP", "https://my-store.myshopify.com/") ]);
     ]
 
+(* The settings of the runners' Client.from_env: the shop's base URL, or
+   the same failures, at once. *)
+let () =
+  print_endline "Api.config_from_env";
+  let env l v = List.assoc_opt v l in
+  List.iter
+    (fun (name, l) ->
+      Printf.printf "  %-26s %s\n" name
+        (match Shopify_api.Api.config_from_env ~getenv:(env l) () with
+        | c -> Option.value c.base_url ~default:"no base URL"
+        | exception Failure m -> "Failure: " ^ m))
+    [
+      ("a shop", [ ("SHOPIFY_SHOP", "my-store"); ("SHOPIFY_ACCESS_TOKEN", "t") ]);
+      ("a test server", [ ("SHOPIFY_BASE_URL", "http://127.0.0.1:8791/admin/api/2026-10"); ("SHOPIFY_ACCESS_TOKEN", "t") ]);
+      ("no shop", [ ("SHOPIFY_ACCESS_TOKEN", "t") ]);
+    ]
+
 (* Deliveries: the headers, in any case, the signature with the secret or
    the one before it, the payload's GraphQL id, and the compliance
    webhooks' payloads. *)
