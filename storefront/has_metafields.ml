@@ -111,3 +111,36 @@ let on_selling_plan (sel : ('a, Types.selling_plan) Selection.t) :
 (** [on_shop sel] is [sel] on the objects of type [Shop], and [None] on the others. *)
 let on_shop (sel : ('a, Types.shop) Selection.t) : ('a option, t) Selection.t =
   Field.on "Shop" [ "Shop" ] sel
+
+(** [on_node sel] is [sel] on the objects that implement [Node], and [None] on the others. *)
+let on_node (sel : ('a, Types.node) Selection.t) : ('a option, t) Selection.t =
+  Field.on "Node"
+    [
+      "Article";
+      "Blog";
+      "Cart";
+      "Collection";
+      "Company";
+      "CompanyLocation";
+      "Location";
+      "Market";
+      "Order";
+      "Page";
+      "Product";
+      "ProductVariant";
+      "Shop";
+    ]
+    sel
+
+(** [on_online_store_publishable sel] is [sel] on the objects that implement [OnlineStorePublishable], and [None] on the others. *)
+let on_online_store_publishable
+    (sel : ('a, Types.online_store_publishable) Selection.t) :
+    ('a option, t) Selection.t =
+  Field.on "OnlineStorePublishable"
+    [ "Article"; "Blog"; "Collection"; "Page"; "Product" ]
+    sel
+
+(** [on_trackable sel] is [sel] on the objects that implement [Trackable], and [None] on the others. *)
+let on_trackable (sel : ('a, Types.trackable) Selection.t) :
+    ('a option, t) Selection.t =
+  Field.on "Trackable" [ "Article"; "Collection"; "Page"; "Product" ] sel

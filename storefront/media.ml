@@ -55,3 +55,7 @@ let on_model3d (sel : ('a, Types.model3d) Selection.t) :
 let on_video (sel : ('a, Types.video) Selection.t) : ('a option, t) Selection.t
     =
   Field.on "Video" [ "Video" ] sel
+
+(** [on_node sel] is [sel] on the objects that implement [Node], and [None] on the others. *)
+let on_node (sel : ('a, Types.node) Selection.t) : ('a option, t) Selection.t =
+  Field.on "Node" [ "ExternalVideo"; "MediaImage"; "Model3d"; "Video" ] sel

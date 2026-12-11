@@ -11,6 +11,10 @@ let on_mailing_address (sel : ('a, Types.mailing_address) Selection.t) :
     ('a option, t) Selection.t =
   Field.on "MailingAddress" [ "MailingAddress" ] sel
 
+(** [on_node sel] is [sel] on the objects that implement [Node], and [None] on the others. *)
+let on_node (sel : ('a, Types.node) Selection.t) : ('a option, t) Selection.t =
+  Field.on "Node" [ "MailingAddress" ] sel
+
 (** [cases ~other ()] gives, for each object, the value of the case of its type, or [other] of its [__typename] for the types without a case, such as those added to the union since. *)
 let cases ?(mailing_address : ('a, Types.mailing_address) Selection.t option)
     ~(other : string -> 'a) () : ('a, t) Selection.t =

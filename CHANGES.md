@@ -12,7 +12,9 @@ The first version.
   keep list `gen/shopify.keep`, with Shopify's documentation. Typed
   queries are built with graphql-select. A `@oneOf` input object, which
   takes exactly one of its fields, such as `ProductIdentifierInput`,
-  has a function for each field rather than a `make`.
+  has a function for each field rather than a `make`. Interfaces and
+  unions have type conditions on the other interfaces that their types
+  implement, such as the Storefront API's `Node.on_has_metafields`.
 - `shopify-api`, `Shopify_api`: the base URL of a shop, the access token
   in `X-Shopify-Access-Token`, the cost of a query (`Cost`), and retry
   rules that wait until the shop's bucket holds a throttled query's

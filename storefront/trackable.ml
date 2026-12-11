@@ -34,3 +34,20 @@ let on_search_query_suggestion
     (sel : ('a, Types.search_query_suggestion) Selection.t) :
     ('a option, t) Selection.t =
   Field.on "SearchQuerySuggestion" [ "SearchQuerySuggestion" ] sel
+
+(** [on_has_metafields sel] is [sel] on the objects that implement [HasMetafields], and [None] on the others. *)
+let on_has_metafields (sel : ('a, Types.has_metafields) Selection.t) :
+    ('a option, t) Selection.t =
+  Field.on "HasMetafields" [ "Article"; "Collection"; "Page"; "Product" ] sel
+
+(** [on_node sel] is [sel] on the objects that implement [Node], and [None] on the others. *)
+let on_node (sel : ('a, Types.node) Selection.t) : ('a option, t) Selection.t =
+  Field.on "Node" [ "Article"; "Collection"; "Page"; "Product" ] sel
+
+(** [on_online_store_publishable sel] is [sel] on the objects that implement [OnlineStorePublishable], and [None] on the others. *)
+let on_online_store_publishable
+    (sel : ('a, Types.online_store_publishable) Selection.t) :
+    ('a option, t) Selection.t =
+  Field.on "OnlineStorePublishable"
+    [ "Article"; "Collection"; "Page"; "Product" ]
+    sel

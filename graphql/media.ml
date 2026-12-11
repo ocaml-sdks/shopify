@@ -28,3 +28,7 @@ let preview (sel : ('a, Types.media_preview_image) Selection.t) :
 (** Current status of the media. *)
 let status : (Types.media_status, t) Selection.t =
   Field.scalar "status" "MediaStatus" Field.(non_null named) Media_status.jsont
+
+(** [on_node sel] is [sel] on the objects that implement [Node], and [None] on the others. *)
+let on_node (sel : ('a, Types.node) Selection.t) : ('a option, t) Selection.t =
+  Field.on "Node" [ "ExternalVideo"; "MediaImage"; "Model3d"; "Video" ] sel

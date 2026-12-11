@@ -20,6 +20,26 @@ let on_product (sel : ('a, Types.product) Selection.t) :
     ('a option, t) Selection.t =
   Field.on "Product" [ "Product" ] sel
 
+(** [on_has_metafields sel] is [sel] on the objects that implement [HasMetafields], and [None] on the others. *)
+let on_has_metafields (sel : ('a, Types.has_metafields) Selection.t) :
+    ('a option, t) Selection.t =
+  Field.on "HasMetafields" [ "Article"; "Page"; "Product" ] sel
+
+(** [on_node sel] is [sel] on the objects that implement [Node], and [None] on the others. *)
+let on_node (sel : ('a, Types.node) Selection.t) : ('a option, t) Selection.t =
+  Field.on "Node" [ "Article"; "Page"; "Product" ] sel
+
+(** [on_online_store_publishable sel] is [sel] on the objects that implement [OnlineStorePublishable], and [None] on the others. *)
+let on_online_store_publishable
+    (sel : ('a, Types.online_store_publishable) Selection.t) :
+    ('a option, t) Selection.t =
+  Field.on "OnlineStorePublishable" [ "Article"; "Page"; "Product" ] sel
+
+(** [on_trackable sel] is [sel] on the objects that implement [Trackable], and [None] on the others. *)
+let on_trackable (sel : ('a, Types.trackable) Selection.t) :
+    ('a option, t) Selection.t =
+  Field.on "Trackable" [ "Article"; "Page"; "Product" ] sel
+
 (** [cases ~other ()] gives, for each object, the value of the case of its type, or [other] of its [__typename] for the types without a case, such as those added to the union since. *)
 let cases ?(article : ('a, Types.article) Selection.t option)
     ?(page : ('a, Types.page) Selection.t option)

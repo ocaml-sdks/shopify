@@ -200,3 +200,47 @@ let on_url_redirect (sel : ('a, Types.url_redirect) Selection.t) :
 let on_video (sel : ('a, Types.video) Selection.t) : ('a option, t) Selection.t
     =
   Field.on "Video" [ "Video" ] sel
+
+(** [on_base_cart_line sel] is [sel] on the objects that implement [BaseCartLine], and [None] on the others. *)
+let on_base_cart_line (sel : ('a, Types.base_cart_line) Selection.t) :
+    ('a option, t) Selection.t =
+  Field.on "BaseCartLine" [ "CartLine"; "ComponentizableCartLine" ] sel
+
+(** [on_has_metafields sel] is [sel] on the objects that implement [HasMetafields], and [None] on the others. *)
+let on_has_metafields (sel : ('a, Types.has_metafields) Selection.t) :
+    ('a option, t) Selection.t =
+  Field.on "HasMetafields"
+    [
+      "Article";
+      "Blog";
+      "Cart";
+      "Collection";
+      "Company";
+      "CompanyLocation";
+      "Location";
+      "Market";
+      "Order";
+      "Page";
+      "Product";
+      "ProductVariant";
+      "Shop";
+    ]
+    sel
+
+(** [on_media sel] is [sel] on the objects that implement [Media], and [None] on the others. *)
+let on_media (sel : ('a, Types.media) Selection.t) : ('a option, t) Selection.t
+    =
+  Field.on "Media" [ "ExternalVideo"; "MediaImage"; "Model3d"; "Video" ] sel
+
+(** [on_online_store_publishable sel] is [sel] on the objects that implement [OnlineStorePublishable], and [None] on the others. *)
+let on_online_store_publishable
+    (sel : ('a, Types.online_store_publishable) Selection.t) :
+    ('a option, t) Selection.t =
+  Field.on "OnlineStorePublishable"
+    [ "Article"; "Blog"; "Collection"; "Metaobject"; "Page"; "Product" ]
+    sel
+
+(** [on_trackable sel] is [sel] on the objects that implement [Trackable], and [None] on the others. *)
+let on_trackable (sel : ('a, Types.trackable) Selection.t) :
+    ('a option, t) Selection.t =
+  Field.on "Trackable" [ "Article"; "Collection"; "Page"; "Product" ] sel

@@ -57,6 +57,48 @@ let on_video (sel : ('a, Types.video) Selection.t) : ('a option, t) Selection.t
     =
   Field.on "Video" [ "Video" ] sel
 
+(** [on_has_metafields sel] is [sel] on the objects that implement [HasMetafields], and [None] on the others. *)
+let on_has_metafields (sel : ('a, Types.has_metafields) Selection.t) :
+    ('a option, t) Selection.t =
+  Field.on "HasMetafields"
+    [ "Article"; "Collection"; "Page"; "Product"; "ProductVariant" ]
+    sel
+
+(** [on_media sel] is [sel] on the objects that implement [Media], and [None] on the others. *)
+let on_media (sel : ('a, Types.media) Selection.t) : ('a option, t) Selection.t
+    =
+  Field.on "Media" [ "MediaImage"; "Model3d"; "Video" ] sel
+
+(** [on_node sel] is [sel] on the objects that implement [Node], and [None] on the others. *)
+let on_node (sel : ('a, Types.node) Selection.t) : ('a option, t) Selection.t =
+  Field.on "Node"
+    [
+      "Article";
+      "Collection";
+      "GenericFile";
+      "MediaImage";
+      "Metaobject";
+      "Model3d";
+      "Page";
+      "Product";
+      "ProductVariant";
+      "Video";
+    ]
+    sel
+
+(** [on_online_store_publishable sel] is [sel] on the objects that implement [OnlineStorePublishable], and [None] on the others. *)
+let on_online_store_publishable
+    (sel : ('a, Types.online_store_publishable) Selection.t) :
+    ('a option, t) Selection.t =
+  Field.on "OnlineStorePublishable"
+    [ "Article"; "Collection"; "Metaobject"; "Page"; "Product" ]
+    sel
+
+(** [on_trackable sel] is [sel] on the objects that implement [Trackable], and [None] on the others. *)
+let on_trackable (sel : ('a, Types.trackable) Selection.t) :
+    ('a option, t) Selection.t =
+  Field.on "Trackable" [ "Article"; "Collection"; "Page"; "Product" ] sel
+
 (** [cases ~other ()] gives, for each object, the value of the case of its type, or [other] of its [__typename] for the types without a case, such as those added to the union since. *)
 let cases ?(article : ('a, Types.article) Selection.t option)
     ?(collection : ('a, Types.collection) Selection.t option)

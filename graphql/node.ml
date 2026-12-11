@@ -149,3 +149,8 @@ let on_shop (sel : ('a, Types.shop) Selection.t) : ('a option, t) Selection.t =
 let on_webhook_subscription (sel : ('a, Types.webhook_subscription) Selection.t)
     : ('a option, t) Selection.t =
   Field.on "WebhookSubscription" [ "WebhookSubscription" ] sel
+
+(** [on_media sel] is [sel] on the objects that implement [Media], and [None] on the others. *)
+let on_media (sel : ('a, Types.media) Selection.t) : ('a option, t) Selection.t
+    =
+  Field.on "Media" [ "ExternalVideo"; "MediaImage"; "Model3d"; "Video" ] sel

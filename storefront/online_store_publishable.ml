@@ -37,3 +37,21 @@ let on_page (sel : ('a, Types.page) Selection.t) : ('a option, t) Selection.t =
 let on_product (sel : ('a, Types.product) Selection.t) :
     ('a option, t) Selection.t =
   Field.on "Product" [ "Product" ] sel
+
+(** [on_has_metafields sel] is [sel] on the objects that implement [HasMetafields], and [None] on the others. *)
+let on_has_metafields (sel : ('a, Types.has_metafields) Selection.t) :
+    ('a option, t) Selection.t =
+  Field.on "HasMetafields"
+    [ "Article"; "Blog"; "Collection"; "Page"; "Product" ]
+    sel
+
+(** [on_node sel] is [sel] on the objects that implement [Node], and [None] on the others. *)
+let on_node (sel : ('a, Types.node) Selection.t) : ('a option, t) Selection.t =
+  Field.on "Node"
+    [ "Article"; "Blog"; "Collection"; "Metaobject"; "Page"; "Product" ]
+    sel
+
+(** [on_trackable sel] is [sel] on the objects that implement [Trackable], and [None] on the others. *)
+let on_trackable (sel : ('a, Types.trackable) Selection.t) :
+    ('a option, t) Selection.t =
+  Field.on "Trackable" [ "Article"; "Collection"; "Page"; "Product" ] sel
