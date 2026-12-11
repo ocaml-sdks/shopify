@@ -399,6 +399,10 @@ The checks:
   `SHOPIFY_CLIENT_ID` and `SHOPIFY_CLIENT_SECRET`, or
   `SHOPIFY_ACCESS_TOKEN`, with the scope `read_products`, and an app
   that has enabled bulk queries.
+- `checks/live/throttle.exe` sends six queries at once, which together
+  cost more than the shop's bucket of points holds: Shopify throttles
+  some, and the client sends them again once the bucket has refilled. It
+  changes no data, and needs the same variables as `check.exe`.
 - `checks/live/bulk_mutation.exe` creates two products in a shop with a
   bulk mutation, whose second line Shopify refuses, then deletes the
   products it created. It needs the same variables, with the scope

@@ -1,8 +1,9 @@
 ; Checks against a real shop (README.md). check reads its data and starts
 ; one bulk operation; bulk_mutation creates products, then deletes them,
-; and needs the scope write_products. They need
+; and needs the scope write_products; throttle sends queries that Shopify
+; throttles, and changes nothing. They need
 ; SHOPIFY_SHOP, and SHOPIFY_CLIENT_ID and SHOPIFY_CLIENT_SECRET or
 ; SHOPIFY_ACCESS_TOKEN, with the scope read_products.
 (executables
- (names check bulk_mutation)
+ (names check bulk_mutation throttle)
  (libraries shopify_api shopify_graphql shopify_lwt graphql-select graphql-select-openapi openapi-runtime.runner openapi-lwt-curl jsont lwt lwt.unix))
