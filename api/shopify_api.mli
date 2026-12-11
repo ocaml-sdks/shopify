@@ -326,6 +326,22 @@ module Graphql (Runner : Openapi_runner.RUNNER) : sig
       it asks for: a request that costs more is refused, then split in two
       and sent again. With large pages, a lower [batch] saves the refused
       requests. *)
+
+  val lookup :
+    Runner.client ->
+    ?base_url:string ->
+    ?path:string ->
+    ?compact:bool ->
+    ?operation_name:string ->
+    ?batch:int ->
+    ('k Graphql_select.Id.t list -> ('a option, Graphql_select.Error.t) result list Graphql_select.Query.t) ->
+    'k Graphql_select.Id.t list ->
+    ('a option, Graphql_select_openapi.failure) result list Runner.Io.t
+  (** [lookup client nodes ids] is the result of each ID of [ids], from
+      the queries [nodes chunk], with [nodes] the [lookup] of a type
+      module, such as [Product.lookup Product.title], and [chunk] up to
+      [batch] of the IDs, 100 by default. A request that costs more than
+      Shopify allows is split in two and sent again. *)
 end
 
 (** The parts of a bulk query, which each runner's [bulk_query] puts

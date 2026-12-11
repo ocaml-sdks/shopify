@@ -19,3 +19,8 @@ let line_item (sel : ('a, Types.line_item) Selection.t) : ('a, t) Selection.t =
 (** Number of line items in the fulfillment. *)
 let quantity : (int option, t) Selection.t =
   Field.scalar "quantity" "Int" Field.named Scalar.small_int
+
+(** [lookup sel ids] is [sel] on the objects of type [FulfillmentLineItem] whose IDs are [ids], through the root field [nodes], with a result for each ID, in order: [Ok None] for an ID that [nodes] gives [null] for without an error. It is graphql-select's [Lookup.nodes]. *)
+let lookup (sel : ('a, t) Selection.t) (ids : t Id.t list) :
+    (('a option, Error.t) result list, Types.query) Selection.t =
+  Lookup.nodes ~typename:"FulfillmentLineItem" sel ids

@@ -70,3 +70,8 @@ let type_ : (Types.bulk_operation_type, t) Selection.t =
 (** The URL that points to the response data in {{:http://jsonlines.org/} JSONL} format. The URL expires 7 days after the operation completes. *)
 let url : (Types.url option, t) Selection.t =
   Field.scalar "url" "URL" Field.named Url.jsont
+
+(** [lookup sel ids] is [sel] on the objects of type [BulkOperation] whose IDs are [ids], through the root field [nodes], with a result for each ID, in order: [Ok None] for an ID that [nodes] gives [null] for without an error. It is graphql-select's [Lookup.nodes]. *)
+let lookup (sel : ('a, t) Selection.t) (ids : t Id.t list) :
+    (('a option, Error.t) result list, Types.query) Selection.t =
+  Lookup.nodes ~typename:"BulkOperation" sel ids

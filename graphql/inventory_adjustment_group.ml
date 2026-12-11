@@ -44,3 +44,8 @@ let reason : (string, t) Selection.t =
 (** A freeform URI that represents why the inventory change happened. This can be the entity adjusting inventory quantities or the Shopify resource that's associated with the inventory adjustment. For example, a unit in a draft order might have been previously committed, and a merchant later creates an order from the draft order. In this case, the [referenceDocumentUri] for the inventory adjustment is a URI referencing the order ID. *)
 let reference_document_uri : (string option, t) Selection.t =
   Field.scalar "referenceDocumentUri" "String" Field.named Jsont.string
+
+(** [lookup sel ids] is [sel] on the objects of type [InventoryAdjustmentGroup] whose IDs are [ids], through the root field [nodes], with a result for each ID, in order: [Ok None] for an ID that [nodes] gives [null] for without an error. It is graphql-select's [Lookup.nodes]. *)
+let lookup (sel : ('a, t) Selection.t) (ids : t Id.t list) :
+    (('a option, Error.t) result list, Types.query) Selection.t =
+  Lookup.nodes ~typename:"InventoryAdjustmentGroup" sel ids

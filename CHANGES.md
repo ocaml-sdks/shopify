@@ -18,7 +18,9 @@ The first version.
 - `shopify-api-lwt`, `shopify-api-eio` and `shopify-api-async`: the
   runners, with typed queries and mutations sent to the shop's endpoint
   (`Graphql`), pages followed (`drain`, and `drain_all` for many
-  connections, with their next pages in one request), and `bulk_query`, which starts a bulk
+  connections, with their next pages in one request), objects by their
+  IDs (`Graphql.lookup`, with a type module's `lookup`, such as
+  `Product.lookup`), and `bulk_query`, which starts a bulk
   query, waits for it and reads its results as they come, without
   credentials.
 - An app's tokens, from its client ID and secret: `Shopify_api.app` and
