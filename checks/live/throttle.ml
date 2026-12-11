@@ -1,5 +1,5 @@
-(* checks/live/throttle.exe: sends queries that together cost more than
-   a shop's bucket of points holds, to see Shopify throttle some and the
+(* checks/live/throttle.exe: sends queries that together cost about twice
+   what a shop's bucket of points holds, to see Shopify throttle some and the
    client send them again once the bucket has refilled. It reads products
    and changes no data. It prints how many queries were throttled and how
    long the whole took, not the shop's data.
@@ -11,49 +11,56 @@
 module S = Shopify_graphql
 open Lwt.Syntax
 
-let concurrent = 6
-
-(* The IDs of [n] products, with those of up to 50 variants of each: the
-   cost that Shopify asks for grows with [n]. *)
-let query n =
+(* The IDs of [n] products, with those of up to [m] variants of each: the
+   cost that Shopify asks for grows with both. *)
+let query n m =
   S.Query.products ~first:n
     (Graphql_select.Connection.nodes
        Graphql_select.Selection.(
          let+ id = S.Product.id
-         and+ variants = S.Product.variants ~first:50 (Graphql_select.Connection.nodes S.Product_variant.id) in
+         and+ variants = S.Product.variants ~first:m (Graphql_select.Connection.nodes S.Product_variant.id) in
          (id, variants)))
 
-(* The cost that Shopify gives in its refusal of a query that costs too
-   much: "Query cost is 2003, which exceeds the single query max cost
-   limit (1000)." *)
-let refused_cost (f : Graphql_select_openapi.failure) =
-  List.find_map
-    (fun (e : Graphql_select.Response.error) -> try Some (Scanf.sscanf e.message "Query cost is %d" Fun.id) with _ -> None)
-    (Graphql_select_openapi.failure_errors f)
+(* The cost of a query, as Shopify gives it in its answer, sent as a plain
+   request so that the answer's [extensions.cost] can be read. *)
+let cost client q =
+  let body = Graphql_select.Request.to_json (Graphql_select.Query.request q) in
+  let op =
+    Openapi_runtime.make ~meth:`POST ~path:Shopify_api.path ~body:(Openapi_runtime.Json_body (Jsont.json, body))
+      ~response:Openapi_runtime.Text ()
+  in
+  Lwt.map (function Ok body -> Shopify_api.Cost.of_body body | Error _ -> None) (Shopify_lwt.Runner.run client op)
 
 let main () =
   let throttled = ref 0 in
   let log : Openapi_runner.Log.event -> unit = function Retry _ -> incr throttled | _ -> () in
   let client = Shopify_lwt.from_env ~log () in
-  (* A first query that costs too much, whose refusal says its cost; then
-     one of about 900 points, under the limit of 1,000 for one query. *)
-  let* r = Shopify_lwt.Graphql.query client (query 250) in
-  let n =
-    match r with
-    | Error f -> (
-        match refused_cost f with
-        | Some c -> max 1 (250 * 900 / c)
-        | None ->
-            Format.printf "the first query: %a@." Graphql_select_openapi.pp_failure f;
-            exit 1)
-    | Ok _ ->
-        print_endline "the first query was not refused: its cost is under 1,000, which the check does not expect";
+  (* The costliest of a few sizes that Shopify takes, under its limit of
+     1,000 points for one query. *)
+  let sizes = [ (250, 250); (250, 100); (250, 50); (250, 20); (250, 10); (100, 10); (50, 5) ] in
+  let rec pick = function
+    | [] ->
+        print_endline "no query size with a cost that Shopify reports under 1,000";
         exit 1
+    | (n, m) :: rest -> (
+        let* c = cost client (query n m) in
+        match c with
+        | Some c when c.requested <= 1000. -> Lwt.return ((n, m), c)
+        | Some c ->
+            Printf.printf "  %d products, %d variants each: %.0f points, too many\n" n m c.requested;
+            pick rest
+        | None ->
+            Printf.printf "  %d products, %d variants each: no cost in the answer\n" n m;
+            pick rest)
   in
-  Printf.printf "a query of %d products, about 900 points; %d of them at once\n" n concurrent;
+  let* (n, m), c = pick sizes in
+  let concurrent = min 50 (int_of_float (Float.ceil (2. *. c.maximum /. c.requested)) + 1) in
+  Printf.printf "bucket: %.0f points, %.0f a second; a query of %d products and %d variants each: %.0f points\n"
+    c.maximum c.restore_rate n m c.requested;
+  Printf.printf "%d of them at once: %.0f points\n" concurrent (float concurrent *. c.requested);
   throttled := 0;
   let start = Unix.gettimeofday () in
-  let+ results = Lwt_list.map_p (fun _ -> Shopify_lwt.Graphql.query client (query n)) (List.init concurrent Fun.id) in
+  let+ results = Lwt_list.map_p (fun _ -> Shopify_lwt.Graphql.query client (query n m)) (List.init concurrent Fun.id) in
   let ok = List.length (List.filter Result.is_ok results) in
   Printf.printf "answered: %d of %d; sent again: %d times; in %.0f s\n" ok concurrent !throttled
     (Unix.gettimeofday () -. start);
