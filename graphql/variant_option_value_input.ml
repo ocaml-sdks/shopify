@@ -10,7 +10,7 @@ type t = Types.variant_option_value_input
 
 {ul
  {- [id]: Specifies the product option value by ID.}
- {- [name]: Specifies the product option value by name.}
+ {- [name]: Specifies the product option value by name. Case-sensitive.}
  {- [linked_metafield_value]: Metafield value associated with an option.}
  {- [option_id]: Specifies the product option by ID.}
  {- [option_name]: Specifies the product option by name.}} *)

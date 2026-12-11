@@ -12,7 +12,8 @@
 # URL, which is a decision to take by hand.
 #
 # The schemas come from shopify.dev's proxies for its GraphiQL explorers,
-# which need no store and no token.
+# which need no store and no token. gen/introspection.json asks for
+# isOneOf, so that the generator knows the @oneOf input objects.
 set -eu
 cd "$(dirname "$0")/.."
 VERSION=${1:-$(awk '$1 == "admin" { print $2 }' gen/spec/VERSION)}
@@ -28,7 +29,10 @@ for API in admin storefront; do
   curl -sfS -X POST -H 'Content-Type: application/json' --data @gen/introspection.json \
     "https://shopify.dev/$API-graphql-direct-proxy/$VERSION" -o "$TMP"
   grep -q '"__schema"' "$TMP" || { echo "$API: no schema in the answer" >&2; exit 1; }
-  mv "$TMP" gen/spec/$API.json
+  # The proxies answer some queries on one line and others indented: an
+  # indentation of our own keeps the diffs of the schemas readable.
+  python3 -m json.tool --indent 1 --no-ensure-ascii "$TMP" gen/spec/$API.json
+  rm -f "$TMP"
   SHA=$(sha256sum gen/spec/$API.json 2>/dev/null || shasum -a 256 gen/spec/$API.json)
   echo "$API $VERSION ${SHA%% *} $DAY" >> "$TMP.version"
 done

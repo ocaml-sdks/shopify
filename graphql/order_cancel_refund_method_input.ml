@@ -1,4 +1,4 @@
-(** The input object [OrderCancelRefundMethodInput].
+(** The input object [OrderCancelRefundMethodInput], which takes exactly one of its fields (@oneOf): a function for each builds it.
 
 The input fields used to specify the refund method for an order cancellation. *)
 
@@ -6,24 +6,14 @@ open Graphql_select
 
 type t = Types.order_cancel_refund_method_input
 
-(** [make ()] is the input object with the fields given.
+(** [original_payment_methods_refund v] is the input object whose one field is [originalPaymentMethodsRefund], set to [v].
 
-{ul
- {- [original_payment_methods_refund]: Whether to refund to the original payment method.}
- {- [store_credit_refund]: Whether to refund to store credit.}} *)
-let make ?original_payment_methods_refund ?store_credit_refund () : t =
-  Input.make
-    [
-      Input.opt "originalPaymentMethodsRefund" Jsont.bool
-        original_payment_methods_refund;
-      Input.opt "storeCreditRefund" Input.jsont
-        (store_credit_refund
-          : Types.order_cancel_store_credit_refund_input option);
-    ]
+Whether to refund to the original payment method. *)
+let original_payment_methods_refund (v : bool) : t =
+  Input.make [ Input.field "originalPaymentMethodsRefund" Jsont.bool v ]
 
-(** [clear_original_payment_methods_refund t] is [t] with [originalPaymentMethodsRefund] set to [null]. *)
-let clear_original_payment_methods_refund (t : t) : t =
-  Input.clear "originalPaymentMethodsRefund" t
+(** [store_credit_refund v] is the input object whose one field is [storeCreditRefund], set to [v].
 
-(** [clear_store_credit_refund t] is [t] with [storeCreditRefund] set to [null]. *)
-let clear_store_credit_refund (t : t) : t = Input.clear "storeCreditRefund" t
+Whether to refund to store credit. *)
+let store_credit_refund (v : Types.order_cancel_store_credit_refund_input) : t =
+  Input.make [ Input.field "storeCreditRefund" Input.jsont v ]

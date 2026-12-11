@@ -202,6 +202,20 @@ let create_product client title =
     (Shopify_lwt.Graphql.mutation client mutation)
 ```
 
+Some input types take exactly one of their fields, such as the ways to
+name a product: by its ID, its handle or a custom ID. They are `@oneOf`
+input objects, and they have a function for each field rather than a
+`make`, so that a mutation cannot be given none or two:
+
+```ocaml
+let archive_product client handle =
+  Shopify_lwt.Graphql.mutation client
+    (S.Mutation.product_update
+       ~identifier:(S.Product_update_identifiers.handle handle)
+       ~product:(S.Product_update_input.make ~status:`ARCHIVED ())
+       (S.Product_update_payload.user_errors S.User_error.message))
+```
+
 A query is sent again after a network error or a 5xx. A mutation is not,
 since it may have been done already.
 

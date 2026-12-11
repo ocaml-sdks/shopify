@@ -1,4 +1,4 @@
-(** The input object [CartLineParentInput].
+(** The input object [CartLineParentInput], which takes exactly one of its fields (@oneOf): a function for each builds it.
 
 The parent line item of the cart line. *)
 
@@ -6,20 +6,13 @@ open Graphql_select
 
 type t = Types.cart_line_parent_input
 
-(** [make ()] is the input object with the fields given.
+(** [line_id v] is the input object whose one field is [lineId], set to [v].
 
-{ul
- {- [line_id]: The id of the parent line item.}
- {- [merchandise_id]: The ID of the parent line merchandise.}} *)
-let make ?line_id ?merchandise_id () : t =
-  Input.make
-    [
-      Input.opt "lineId" Id.jsont line_id;
-      Input.opt "merchandiseId" Id.jsont merchandise_id;
-    ]
+The id of the parent line item. *)
+let line_id (v : _ Id.t) : t = Input.make [ Input.field "lineId" Id.jsont v ]
 
-(** [clear_line_id t] is [t] with [lineId] set to [null]. *)
-let clear_line_id (t : t) : t = Input.clear "lineId" t
+(** [merchandise_id v] is the input object whose one field is [merchandiseId], set to [v].
 
-(** [clear_merchandise_id t] is [t] with [merchandiseId] set to [null]. *)
-let clear_merchandise_id (t : t) : t = Input.clear "merchandiseId" t
+The ID of the parent line merchandise. *)
+let merchandise_id (v : _ Id.t) : t =
+  Input.make [ Input.field "merchandiseId" Id.jsont v ]

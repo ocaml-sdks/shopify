@@ -1,4 +1,4 @@
-(** The input object [CollectionCreateSourceTargetInput].
+(** The input object [CollectionCreateSourceTargetInput], which takes exactly one of its fields (@oneOf): a function for each builds it.
 
 The input fields for adding a source to a collection — provide exactly one field that represents the type of source to create. *)
 
@@ -6,29 +6,21 @@ open Graphql_select
 
 type t = Types.collection_create_source_target_input
 
-(** [make ()] is the input object with the fields given.
+(** [source v] is the input object whose one field is [source], set to [v].
 
-{ul
- {- [source]: Net new conditions-based source (target_type products or variants) to create — must belong to one collection.}
- {- [sub_collections]: Net new sub-collection source (target_type collections) whose membership comes from one or more referenced collections.}
- {- [shareable_source]: An existing shareable source to link to the collection.}} *)
-let make ?source ?sub_collections ?shareable_source () : t =
-  Input.make
-    [
-      Input.opt "source" Input.jsont
-        (source : Types.collection_create_conditions_source_input option);
-      Input.opt "subCollections" Input.jsont
-        (sub_collections
-          : Types.collection_create_sub_collections_source_input option);
-      Input.opt "shareableSource" Input.jsont
-        (shareable_source : Types.collection_shareable_source_input option);
-    ]
+Net new conditions-based source (target_type products or variants) to create — must belong to one collection. *)
+let source (v : Types.collection_create_conditions_source_input) : t =
+  Input.make [ Input.field "source" Input.jsont v ]
 
-(** [clear_source t] is [t] with [source] set to [null]. *)
-let clear_source (t : t) : t = Input.clear "source" t
+(** [sub_collections v] is the input object whose one field is [subCollections], set to [v].
 
-(** [clear_sub_collections t] is [t] with [subCollections] set to [null]. *)
-let clear_sub_collections (t : t) : t = Input.clear "subCollections" t
+Net new sub-collection source (target_type collections) whose membership comes from one or more referenced collections. *)
+let sub_collections (v : Types.collection_create_sub_collections_source_input) :
+    t =
+  Input.make [ Input.field "subCollections" Input.jsont v ]
 
-(** [clear_shareable_source t] is [t] with [shareableSource] set to [null]. *)
-let clear_shareable_source (t : t) : t = Input.clear "shareableSource" t
+(** [shareable_source v] is the input object whose one field is [shareableSource], set to [v].
+
+An existing shareable source to link to the collection. *)
+let shareable_source (v : Types.collection_shareable_source_input) : t =
+  Input.make [ Input.field "shareableSource" Input.jsont v ]

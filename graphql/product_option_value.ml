@@ -16,7 +16,7 @@ let has_variants : (bool, t) Selection.t =
 let id : (t Id.t, t) Selection.t =
   Field.scalar "id" "ID" Field.(non_null named) Id.jsont
 
-(** The name of the product option value. *)
+(** The name of the product option value. Case-sensitive. *)
 let name : (string, t) Selection.t =
   Field.scalar "name" "String" Field.(non_null named) Jsont.string
 

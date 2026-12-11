@@ -10,6 +10,6 @@ type t = Types.selected_option
 let name : (string, t) Selection.t =
   Field.scalar "name" "String" Field.(non_null named) Jsont.string
 
-(** The product option’s value. *)
+(** The product option’s value. Case-sensitive. *)
 let value : (string, t) Selection.t =
   Field.scalar "value" "String" Field.(non_null named) Jsont.string

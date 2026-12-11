@@ -1,4 +1,4 @@
-(** The input object [ProductIdentifierInput].
+(** The input object [ProductIdentifierInput], which takes exactly one of its fields (@oneOf): a function for each builds it.
 
 The input fields for identifying a product. *)
 
@@ -6,26 +6,18 @@ open Graphql_select
 
 type t = Types.product_identifier_input
 
-(** [make ()] is the input object with the fields given.
+(** [id v] is the input object whose one field is [id], set to [v].
 
-{ul
- {- [id]: The ID of the product.}
- {- [custom_id]: The {{:https://shopify.dev/docs/apps/build/custom-data/metafields/working-with-custom-ids} custom ID} of the product.}
- {- [handle]: The handle of the product.}} *)
-let make ?id ?custom_id ?handle () : t =
-  Input.make
-    [
-      Input.opt "id" Id.jsont id;
-      Input.opt "customId" Input.jsont
-        (custom_id : Types.unique_metafield_value_input option);
-      Input.opt "handle" Jsont.string handle;
-    ]
+The ID of the product. *)
+let id (v : _ Id.t) : t = Input.make [ Input.field "id" Id.jsont v ]
 
-(** [clear_id t] is [t] with [id] set to [null]. *)
-let clear_id (t : t) : t = Input.clear "id" t
+(** [custom_id v] is the input object whose one field is [customId], set to [v].
 
-(** [clear_custom_id t] is [t] with [customId] set to [null]. *)
-let clear_custom_id (t : t) : t = Input.clear "customId" t
+The {{:https://shopify.dev/docs/apps/build/custom-data/metafields/working-with-custom-ids} custom ID} of the product. *)
+let custom_id (v : Types.unique_metafield_value_input) : t =
+  Input.make [ Input.field "customId" Input.jsont v ]
 
-(** [clear_handle t] is [t] with [handle] set to [null]. *)
-let clear_handle (t : t) : t = Input.clear "handle" t
+(** [handle v] is the input object whose one field is [handle], set to [v].
+
+The handle of the product. *)
+let handle (v : string) : t = Input.make [ Input.field "handle" Jsont.string v ]

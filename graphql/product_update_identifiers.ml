@@ -1,4 +1,4 @@
-(** The input object [ProductUpdateIdentifiers].
+(** The input object [ProductUpdateIdentifiers], which takes exactly one of its fields (@oneOf): a function for each builds it.
 
 The input fields required to identify a product for update. *)
 
@@ -6,26 +6,18 @@ open Graphql_select
 
 type t = Types.product_update_identifiers
 
-(** [make ()] is the input object with the fields given.
+(** [id v] is the input object whose one field is [id], set to [v].
 
-{ul
- {- [id]: ID of product to update.}
- {- [handle]: Handle of product to update.}
- {- [custom_id]: Custom ID of product to update.}} *)
-let make ?id ?handle ?custom_id () : t =
-  Input.make
-    [
-      Input.opt "id" Id.jsont id;
-      Input.opt "handle" Jsont.string handle;
-      Input.opt "customId" Input.jsont
-        (custom_id : Types.unique_metafield_value_input option);
-    ]
+ID of product to update. *)
+let id (v : _ Id.t) : t = Input.make [ Input.field "id" Id.jsont v ]
 
-(** [clear_id t] is [t] with [id] set to [null]. *)
-let clear_id (t : t) : t = Input.clear "id" t
+(** [handle v] is the input object whose one field is [handle], set to [v].
 
-(** [clear_handle t] is [t] with [handle] set to [null]. *)
-let clear_handle (t : t) : t = Input.clear "handle" t
+Handle of product to update. *)
+let handle (v : string) : t = Input.make [ Input.field "handle" Jsont.string v ]
 
-(** [clear_custom_id t] is [t] with [customId] set to [null]. *)
-let clear_custom_id (t : t) : t = Input.clear "customId" t
+(** [custom_id v] is the input object whose one field is [customId], set to [v].
+
+Custom ID of product to update. *)
+let custom_id (v : Types.unique_metafield_value_input) : t =
+  Input.make [ Input.field "customId" Input.jsont v ]

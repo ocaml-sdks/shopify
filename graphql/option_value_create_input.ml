@@ -9,7 +9,7 @@ type t = Types.option_value_create_input
 (** [make ()] is the input object with the fields given.
 
 {ul
- {- [name]: Value associated with an option.}
+ {- [name]: Value associated with an option. Case-sensitive.}
  {- [linked_metafield_value]: Metafield value associated with an option.}} *)
 let make ?name ?linked_metafield_value () : t =
   Input.make

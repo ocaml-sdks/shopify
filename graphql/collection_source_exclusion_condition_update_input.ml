@@ -1,4 +1,4 @@
-(** The input object [CollectionSourceExclusionConditionUpdateInput].
+(** The input object [CollectionSourceExclusionConditionUpdateInput], which takes exactly one of its fields (@oneOf): a function for each builds it.
 
 The input fields for updating a condition that determines which products are excluded from a collection. Exactly one condition type must be provided. *)
 
@@ -6,54 +6,44 @@ open Graphql_select
 
 type t = Types.collection_source_exclusion_condition_update_input
 
-(** [make ()] is the input object with the fields given.
+(** [product_tag v] is the input object whose one field is [productTag], set to [v].
 
-{ul
- {- [product_tag]: An update to an exclusion condition based on product tags.}
- {- [product_type]: An update to an exclusion condition based on product types.}
- {- [product_vendor]: An update to an exclusion condition based on product vendors.}
- {- [product_category]: An update to an exclusion condition based on product categories.}
- {- [collection]: An update to an exclusion condition based on collections.}} *)
-let make ?product_tag ?product_type ?product_vendor ?product_category
-    ?collection () : t =
-  Input.make
-    [
-      Input.opt "productTag" Input.jsont
-        (product_tag
-          : Types.collection_source_exclusion_condition_update_product_tag_input
-            option);
-      Input.opt "productType" Input.jsont
-        (product_type
-          : Types
-            .collection_source_exclusion_condition_update_product_type_input
-            option);
-      Input.opt "productVendor" Input.jsont
-        (product_vendor
-          : Types
-            .collection_source_exclusion_condition_update_product_vendor_input
-            option);
-      Input.opt "productCategory" Input.jsont
-        (product_category
-          : Types
-            .collection_source_exclusion_condition_update_product_category_input
-            option);
-      Input.opt "collection" Input.jsont
-        (collection
-          : Types.collection_source_exclusion_condition_update_collection_input
-            option);
-    ]
+An update to an exclusion condition based on product tags. *)
+let product_tag
+    (v : Types.collection_source_exclusion_condition_update_product_tag_input) :
+    t =
+  Input.make [ Input.field "productTag" Input.jsont v ]
 
-(** [clear_product_tag t] is [t] with [productTag] set to [null]. *)
-let clear_product_tag (t : t) : t = Input.clear "productTag" t
+(** [product_type v] is the input object whose one field is [productType], set to [v].
 
-(** [clear_product_type t] is [t] with [productType] set to [null]. *)
-let clear_product_type (t : t) : t = Input.clear "productType" t
+An update to an exclusion condition based on product types. *)
+let product_type
+    (v : Types.collection_source_exclusion_condition_update_product_type_input)
+    : t =
+  Input.make [ Input.field "productType" Input.jsont v ]
 
-(** [clear_product_vendor t] is [t] with [productVendor] set to [null]. *)
-let clear_product_vendor (t : t) : t = Input.clear "productVendor" t
+(** [product_vendor v] is the input object whose one field is [productVendor], set to [v].
 
-(** [clear_product_category t] is [t] with [productCategory] set to [null]. *)
-let clear_product_category (t : t) : t = Input.clear "productCategory" t
+An update to an exclusion condition based on product vendors. *)
+let product_vendor
+    (v :
+      Types.collection_source_exclusion_condition_update_product_vendor_input) :
+    t =
+  Input.make [ Input.field "productVendor" Input.jsont v ]
 
-(** [clear_collection t] is [t] with [collection] set to [null]. *)
-let clear_collection (t : t) : t = Input.clear "collection" t
+(** [product_category v] is the input object whose one field is [productCategory], set to [v].
+
+An update to an exclusion condition based on product categories. *)
+let product_category
+    (v :
+      Types.collection_source_exclusion_condition_update_product_category_input)
+    : t =
+  Input.make [ Input.field "productCategory" Input.jsont v ]
+
+(** [collection v] is the input object whose one field is [collection], set to [v].
+
+An update to an exclusion condition based on collections. *)
+let collection
+    (v : Types.collection_source_exclusion_condition_update_collection_input) :
+    t =
+  Input.make [ Input.field "collection" Input.jsont v ]

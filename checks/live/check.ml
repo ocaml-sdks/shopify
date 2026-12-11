@@ -1,8 +1,8 @@
 (* checks/live/check.exe: reads a shop's data and changes none of it,
    but starts one bulk operation in the shop. It prints the
    shop's currency (not its name), how many products it has, and what the
-   pages of products, a lookup of them by their IDs and a bulk query of
-   them give.
+   pages of products, a lookup of them by their IDs, the first one by its
+   handle and a bulk query of them give.
 
    The tokens come from the app's client ID and secret when
    SHOPIFY_CLIENT_ID and SHOPIFY_CLIENT_SECRET are set, or else from
@@ -44,6 +44,31 @@ let main () =
   Printf.printf "products by their IDs: %d, %s\n" (List.length found)
     (if List.map Graphql_select.Id.to_string found = List.map Graphql_select.Id.to_string ids then "the same, in order"
      else "not the same?!");
+  (* The first product again, by its handle: ProductIdentifierInput is a
+     @oneOf input object, which takes the handle alone. *)
+  let* () =
+    match ids with
+    | [] -> Lwt.return_unit
+    | first :: _ ->
+        let* handle =
+          Lwt.map (get "the first product's handle")
+            (Shopify_lwt.Graphql.query client (S.Query.node ~id:first (S.Node.on_product S.Product.handle)))
+        in
+        let* by_handle =
+          match Option.join handle with
+          | None -> Lwt.return None
+          | Some h ->
+              Lwt.map (get "a product by its handle")
+                (Shopify_lwt.Graphql.query client
+                   (S.Query.product_by_identifier ~identifier:(S.Product_identifier_input.handle h) S.Product.id))
+        in
+        Printf.printf "the first product by its handle: %s\n"
+          (match by_handle with
+          | Some id when Graphql_select.Id.to_string id = Graphql_select.Id.to_string first -> "the same"
+          | Some _ -> "another?!"
+          | None -> "not found?!");
+        Lwt.return_unit
+  in
   let* r =
     Shopify_lwt.bulk_query client "{ products { edges { node { id variants { edges { node { id } } } } } } }" Jsont.json
       (fun n _ -> Lwt.return (n + 1))
