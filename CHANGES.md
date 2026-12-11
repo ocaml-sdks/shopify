@@ -37,7 +37,10 @@ The first version.
   `Webhook.receive` reads its headers too, with the previous secret
   accepted after a rotation. `Webhook.graphql_id` gives the GraphQL id of
   the payload's resource, and `Webhook.Compliance` decodes the payloads
-  of the three privacy webhooks.
+  of the three privacy webhooks. `Webhook.Event` decodes those of
+  orders, products and customers, and of the app's uninstallation, with
+  `Webhook.Order`, `Product`, `Customer` and `Shop`; `Webhook.payload`
+  reads integers from 2^53 on exactly.
 - `bulk_mutation` runs a bulk mutation: it uploads its variables as JSON
   Lines, without the shop's token, to the place that `stagedUploadsCreate`
   gives, starts the operation, waits for it and reads its results.

@@ -12,8 +12,9 @@ has those fields and no others. Here, queries are OCaml values:
 - **Pages** of a connection followed for you, and **bulk queries and
   mutations**, which Shopify runs in the background over all the objects
   of a shop, or over a file of inputs.
-- **Webhooks** checked and read: their signature, their headers, and the
-  payloads of the privacy webhooks that every public app must handle.
+- **Webhooks** checked and read: their signature, their headers, the
+  payloads of orders, products and customers, and those of the privacy
+  webhooks that every public app must handle.
 - **Rate limits** handled as Shopify asks: a throttled query waits until
   the shop's bucket of points holds its cost again, then is sent again.
 
@@ -296,10 +297,34 @@ may sign with the old one for up to an hour: `?previous_secret` accepts
 it too.
 
 The body is JSON, in the shape of the REST API's resource, not of the
-GraphQL types: `Webhook.payload` decodes it with a codec of your own,
-and `Webhook.graphql_id` gives the resource's GraphQL id, to read it
-with a typed query. Every public app must handle three webhooks for the
-privacy laws, whose payloads `Webhook.Compliance` decodes:
+GraphQL types. `Webhook.Event.of_delivery` decodes the payloads of the
+most common topics: orders, products and customers created, updated or
+deleted, an order paid, cancelled or fulfilled, and the app
+uninstalled. It gives the members that most servers need, each an
+option but the ID, since a subscription may ask for only some of them:
+
+```ocaml
+let on_event d =
+  match Shopify_api.Webhook.Event.of_delivery d with
+  | Some (Ok (Order o)) ->
+      Printf.printf "%s: order %s, %s %s, %d lines\n" d.topic (Option.value o.name ~default:"?")
+        (Option.value o.total_price ~default:"?") (Option.value o.currency ~default:"")
+        (List.length o.line_items)
+  | Some (Ok (Product p)) -> Printf.printf "%s: %s\n" d.topic (Option.value p.title ~default:"a product")
+  | Some (Ok (Deleted id)) -> Printf.printf "%s: %Ld\n" d.topic id
+  | Some (Ok _) -> ()
+  | Some (Error e) -> prerr_endline e
+  | None -> Printf.printf "%s: not decoded\n" d.topic
+```
+
+Amounts of money are decimal strings, as Shopify writes them, such as
+`"404.95"`. `Webhook.payload` decodes the body with a codec of your own,
+for other topics or members, and `Webhook.graphql_id` gives the
+resource's GraphQL id, to read it with a typed query. IDs from 2^53 on,
+which a float may not hold exactly, decode exactly: Shopify's sample
+payloads have such IDs.
+Every public app must handle three webhooks for the privacy laws, whose
+payloads `Webhook.Compliance` decodes:
 
 ```ocaml
 let comply d =

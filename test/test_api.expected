@@ -71,6 +71,23 @@ receive
   shop/redact                redact shop 954889 {shop}.myshopify.com
   no shop_id                 not decoded
   products/create            not a compliance webhook
+  orders/create              order 820982911946154508 gid://shopify/Order/820982911946154508 #9999 number 1234 jon@example.com 2022-01-01T00:00:00Z USD total 404.95 subtotal 404.95 tax 0.00 voided/- test true tags [tag1; tag2]; customer 115310627314723954 gid://shopify/Customer/115310627314723954 john@example.com John Smith phone - - verified - tags [] -; item 487817672276298554 gid://shopify/LineItem/487817672276298554 product 788032119674292922 variant - Aviator sunglasses - sku SKU2006-001 1 x 89.99
+  orders/paid                order 820982911946154508 gid://shopify/Order/820982911946154508 #9999 number 1234 jon@example.com 2022-01-01T00:00:00Z USD total 404.95 subtotal 404.95 tax 0.00 voided/- test true tags [tag1; tag2]; customer 115310627314723954 gid://shopify/Customer/115310627314723954 john@example.com John Smith phone - - verified - tags [] -; item 487817672276298554 gid://shopify/LineItem/487817672276298554 product 788032119674292922 variant - Aviator sunglasses - sku SKU2006-001 1 x 89.99
+  an order, few fields       order 450789469 - - number - - - - total 10.00 subtotal - tax - -/- test - tags []; no customer; 
+  an order, no id            not decoded
+  a time that is not one     not decoded
+  products/update            product 788032119674292922 gid://shopify/Product/788032119674292922 Example T-Shirt example-t-shirt active Acme Shirts tags [example; mens; t-shirt] created - published 2022-01-01T00:00:00Z; variant 642667041472713922 gid://shopify/ProductVariant/642667041472713922 of 788032119674292922 Small 19.99 sku - stock 75; variant 757650484644203962 - of 788032119674292922 Medium 19.99 sku - stock 50
+  customers/create           customer 706405506930370084 gid://shopify/Customer/706405506930370084 bob@biller.com Bob Biller phone - disabled verified true tags [] 2022-01-01T00:00:00Z
+  orders/delete              deleted 820982911946154508
+  customers/delete           deleted 706405506930370084
+  app/uninstalled            uninstalled by 548380009 Super Toys super@supertoys.com domain - - plan enterprise USD
+  customers/data_request     not one of these topics
+  {"a":[9007199254740991,9007199254740992,-9007199254740991,-9007199254740992,12345678901234567890]} [9007199254740991, "9007199254740992", -9007199254740991,
+  "-9007199254740992", "12345678901234567890"]
+  {"a":[1.5e300,-0.25,10000000000000000.5,0]} [1.5000000000000001e+300, -0.25, 10000000000000000, 0]
+  {"a":"9007199254740993 \" 9007199254740993"} "9007199254740993 \" 9007199254740993"
+  int64, around 2^53         9007199254740991 9007199254740992 -9007199254740991 -9007199254740992
+  shop/redact, a big id      redact shop 820982911946154508 s.myshopify.com
 bulk mutations
   jsonl                      "{\"product\":{\"title\":\"Hat\"}}\n{\"product\":{\"title\":\"Line\\nbreak\"}}\n"
   a target                   https://storage.example/, 2 parameters, path tmp/1/bulk/x/bulk_op_vars

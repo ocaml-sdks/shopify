@@ -194,7 +194,57 @@ module Webhook = struct
     | `Missing_header h -> Format.fprintf ppf "the delivery has no %s header" h
     | `Bad_signature -> Format.fprintf ppf "the delivery's signature is not the app's"
 
-  let payload codec d = Jsont_bytesrw.decode_string codec d.body
+  (* jsont reads a number as a float, and Jsont.int64 refuses one from
+     2^53 on, which a float may not hold exactly: such an integer, as the
+     IDs of Shopify's sample payloads, is put between quotes, which
+     Jsont.int64 reads exactly. The others are left alone. *)
+  let quote_big_integers s =
+    let n = String.length s in
+    let exact tok =
+      let digits = if tok.[0] = '-' then String.sub tok 1 (String.length tok - 1) else tok in
+      String.length digits < 16 || (String.length digits = 16 && digits <= "9007199254740991")
+    in
+    let b = Buffer.create (n + 16) in
+    let i = ref 0 and in_string = ref false in
+    while !i < n do
+      let c = s.[!i] in
+      if !in_string then begin
+        Buffer.add_char b c;
+        if c = '\\' && !i + 1 < n then begin
+          Buffer.add_char b s.[!i + 1];
+          incr i
+        end
+        else if c = '"' then in_string := false;
+        incr i
+      end
+      else if c = '"' then begin
+        Buffer.add_char b c;
+        in_string := true;
+        incr i
+      end
+      else if c = '-' || (c >= '0' && c <= '9') then begin
+        let j = ref (!i + 1) in
+        while !j < n && match s.[!j] with '0' .. '9' | '.' | 'e' | 'E' | '+' | '-' -> true | _ -> false do
+          incr j
+        done;
+        let tok = String.sub s !i (!j - !i) in
+        let integer = String.for_all (function '0' .. '9' -> true | _ -> false) (String.sub tok 1 (String.length tok - 1)) in
+        if integer && String.length tok > 1 && not (exact tok) then begin
+          Buffer.add_char b '"';
+          Buffer.add_string b tok;
+          Buffer.add_char b '"'
+        end
+        else Buffer.add_string b tok;
+        i := !j
+      end
+      else begin
+        Buffer.add_char b c;
+        incr i
+      end
+    done;
+    Buffer.contents b
+
+  let payload codec d = Jsont_bytesrw.decode_string codec (quote_big_integers d.body)
 
   let graphql_id_jsont =
     Jsont.Object.map ~kind:"payload" Fun.id
@@ -261,6 +311,248 @@ module Webhook = struct
       | _ -> None
 
     let of_delivery d = Option.map (fun codec -> payload codec d) (jsont d.topic)
+  end
+
+  (* The members of the payloads below: all but the ID may be null, or
+     absent when the subscription names the fields it wants. *)
+  let opt name c m = Jsont.Object.mem name (Jsont.option c) ~dec_absent:None m
+  let list name c m = Jsont.Object.mem name (Jsont.option (Jsont.list c)) ~dec_absent:None m
+  let finish m = m |> Jsont.Object.skip_unknown |> Jsont.Object.finish
+
+  let time =
+    Jsont.map ~kind:"RFC 3339 time"
+      ~dec:(fun s ->
+        match Ptime.of_rfc3339 s with
+        | Ok (t, _, _) -> t
+        | Error _ -> Jsont.Error.msgf Jsont.Meta.none "not an RFC 3339 time: %S" s)
+      ~enc:(fun t -> Ptime.to_rfc3339 t)
+      Jsont.string
+
+  let gid s = Option.map Graphql_select.Id.of_string s
+  let tags s =
+    match s with
+    | None -> []
+    | Some s -> List.filter (( <> ) "") (List.map String.trim (String.split_on_char ',' s))
+
+  let items l = Option.value l ~default:[]
+
+  module Customer = struct
+    type t = {
+      id : int64;
+      graphql_id : Shopify_graphql.Customer.t Graphql_select.Id.t option;
+      email : string option;
+      first_name : string option;
+      last_name : string option;
+      phone : string option;
+      state : string option;
+      verified_email : bool option;
+      tags : string list;
+      created_at : Ptime.t option;
+      updated_at : Ptime.t option;
+    }
+
+    let jsont =
+      Jsont.Object.map ~kind:"customer"
+        (fun id graphql_id email first_name last_name phone state verified_email t created_at updated_at ->
+          {
+            id;
+            graphql_id = gid graphql_id;
+            email;
+            first_name;
+            last_name;
+            phone;
+            state;
+            verified_email;
+            tags = tags t;
+            created_at;
+            updated_at;
+          })
+      |> Jsont.Object.mem "id" Jsont.int64
+      |> opt "admin_graphql_api_id" Jsont.string
+      |> opt "email" Jsont.string |> opt "first_name" Jsont.string |> opt "last_name" Jsont.string
+      |> opt "phone" Jsont.string |> opt "state" Jsont.string |> opt "verified_email" Jsont.bool
+      |> opt "tags" Jsont.string |> opt "created_at" time |> opt "updated_at" time |> finish
+  end
+
+  module Product = struct
+    type variant = {
+      id : int64;
+      graphql_id : Shopify_graphql.Product_variant.t Graphql_select.Id.t option;
+      product_id : int64 option;
+      title : string option;
+      price : string option;
+      sku : string option;
+      inventory_quantity : int option;
+    }
+
+    type t = {
+      id : int64;
+      graphql_id : Shopify_graphql.Product.t Graphql_select.Id.t option;
+      title : string option;
+      handle : string option;
+      status : string option;
+      vendor : string option;
+      product_type : string option;
+      tags : string list;
+      created_at : Ptime.t option;
+      updated_at : Ptime.t option;
+      published_at : Ptime.t option;
+      variants : variant list;
+    }
+
+    let variant =
+      Jsont.Object.map ~kind:"variant" (fun id graphql_id product_id title price sku inventory_quantity ->
+          { id; graphql_id = gid graphql_id; product_id; title; price; sku; inventory_quantity })
+      |> Jsont.Object.mem "id" Jsont.int64
+      |> opt "admin_graphql_api_id" Jsont.string
+      |> opt "product_id" Jsont.int64 |> opt "title" Jsont.string |> opt "price" Jsont.string
+      |> opt "sku" Jsont.string |> opt "inventory_quantity" Jsont.int |> finish
+
+    let jsont =
+      Jsont.Object.map ~kind:"product"
+        (fun id graphql_id title handle status vendor product_type t created_at updated_at published_at variants ->
+          {
+            id;
+            graphql_id = gid graphql_id;
+            title;
+            handle;
+            status;
+            vendor;
+            product_type;
+            tags = tags t;
+            created_at;
+            updated_at;
+            published_at;
+            variants = items variants;
+          })
+      |> Jsont.Object.mem "id" Jsont.int64
+      |> opt "admin_graphql_api_id" Jsont.string
+      |> opt "title" Jsont.string |> opt "handle" Jsont.string |> opt "status" Jsont.string
+      |> opt "vendor" Jsont.string |> opt "product_type" Jsont.string |> opt "tags" Jsont.string
+      |> opt "created_at" time |> opt "updated_at" time |> opt "published_at" time |> list "variants" variant
+      |> finish
+  end
+
+  module Order = struct
+    type line_item = {
+      id : int64;
+      graphql_id : Shopify_graphql.Line_item.t Graphql_select.Id.t option;
+      product_id : int64 option;
+      variant_id : int64 option;
+      title : string option;
+      variant_title : string option;
+      sku : string option;
+      quantity : int option;
+      price : string option;
+    }
+
+    type t = {
+      id : int64;
+      graphql_id : Shopify_graphql.Order.t Graphql_select.Id.t option;
+      name : string option;
+      order_number : int option;
+      email : string option;
+      created_at : Ptime.t option;
+      updated_at : Ptime.t option;
+      processed_at : Ptime.t option;
+      cancelled_at : Ptime.t option;
+      currency : string option;
+      total_price : string option;
+      subtotal_price : string option;
+      total_tax : string option;
+      financial_status : string option;
+      fulfillment_status : string option;
+      test : bool option;
+      tags : string list;
+      customer : Customer.t option;
+      line_items : line_item list;
+    }
+
+    let line_item =
+      Jsont.Object.map ~kind:"line item"
+        (fun id graphql_id product_id variant_id title variant_title sku quantity price ->
+          { id; graphql_id = gid graphql_id; product_id; variant_id; title; variant_title; sku; quantity; price })
+      |> Jsont.Object.mem "id" Jsont.int64
+      |> opt "admin_graphql_api_id" Jsont.string
+      |> opt "product_id" Jsont.int64 |> opt "variant_id" Jsont.int64 |> opt "title" Jsont.string
+      |> opt "variant_title" Jsont.string |> opt "sku" Jsont.string |> opt "quantity" Jsont.int
+      |> opt "price" Jsont.string |> finish
+
+    let jsont =
+      Jsont.Object.map ~kind:"order"
+        (fun id graphql_id name order_number email created_at updated_at processed_at cancelled_at currency
+             total_price subtotal_price total_tax financial_status fulfillment_status test t customer line_items ->
+          {
+            id;
+            graphql_id = gid graphql_id;
+            name;
+            order_number;
+            email;
+            created_at;
+            updated_at;
+            processed_at;
+            cancelled_at;
+            currency;
+            total_price;
+            subtotal_price;
+            total_tax;
+            financial_status;
+            fulfillment_status;
+            test;
+            tags = tags t;
+            customer;
+            line_items = items line_items;
+          })
+      |> Jsont.Object.mem "id" Jsont.int64
+      |> opt "admin_graphql_api_id" Jsont.string
+      |> opt "name" Jsont.string |> opt "order_number" Jsont.int |> opt "email" Jsont.string
+      |> opt "created_at" time |> opt "updated_at" time |> opt "processed_at" time |> opt "cancelled_at" time
+      |> opt "currency" Jsont.string |> opt "total_price" Jsont.string |> opt "subtotal_price" Jsont.string
+      |> opt "total_tax" Jsont.string |> opt "financial_status" Jsont.string
+      |> opt "fulfillment_status" Jsont.string |> opt "test" Jsont.bool |> opt "tags" Jsont.string
+      |> opt "customer" Customer.jsont |> list "line_items" line_item |> finish
+  end
+
+  module Shop = struct
+    type t = {
+      id : int64;
+      name : string option;
+      email : string option;
+      domain : string option;
+      myshopify_domain : string option;
+      plan_name : string option;
+      currency : string option;
+    }
+
+    let jsont =
+      Jsont.Object.map ~kind:"shop" (fun id name email domain myshopify_domain plan_name currency ->
+          { id; name; email; domain; myshopify_domain; plan_name; currency })
+      |> Jsont.Object.mem "id" Jsont.int64
+      |> opt "name" Jsont.string |> opt "email" Jsont.string |> opt "domain" Jsont.string
+      |> opt "myshopify_domain" Jsont.string |> opt "plan_name" Jsont.string |> opt "currency" Jsont.string
+      |> finish
+  end
+
+  module Event = struct
+    type t =
+      | Order of Order.t
+      | Product of Product.t
+      | Customer of Customer.t
+      | Deleted of int64
+      | App_uninstalled of Shop.t
+
+    let deleted = Jsont.Object.map ~kind:"deleted" Fun.id |> Jsont.Object.mem "id" Jsont.int64 |> finish
+
+    let of_delivery d =
+      let decode codec f = Some (Result.map f (payload codec d)) in
+      match d.topic with
+      | "orders/create" | "orders/updated" | "orders/paid" | "orders/cancelled" | "orders/fulfilled" ->
+          decode Order.jsont (fun o -> Order o)
+      | "products/create" | "products/update" -> decode Product.jsont (fun p -> Product p)
+      | "customers/create" | "customers/update" -> decode Customer.jsont (fun c -> Customer c)
+      | "orders/delete" | "products/delete" | "customers/delete" -> decode deleted (fun id -> Deleted id)
+      | "app/uninstalled" -> decode Shop.jsont (fun s -> App_uninstalled s)
+      | _ -> None
   end
 end
 

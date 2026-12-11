@@ -226,7 +226,104 @@ let () =
       ("shop/redact", "shop/redact", {|{"shop_id":954889,"shop_domain":"{shop}.myshopify.com"}|});
       ("no shop_id", "shop/redact", {|{"shop_domain":"{shop}.myshopify.com"}|});
       ("products/create", "products/create", body);
-    ]
+    ];
+  (* The payloads of other topics: the members that the codecs read, with
+     the values of Shopify's samples for 2026-10, and a few others. Their
+     IDs are beyond 2^53. *)
+  let module E = W.Event in
+  let o f x = match x with Some x -> f x | None -> "-" in
+  let s = o Fun.id and i64 = o Int64.to_string and int = o string_of_int and b = o string_of_bool in
+  let time = o (fun t -> Ptime.to_rfc3339 ~tz_offset_s:0 t) in
+  let id g = o Graphql_select.Id.to_string g in
+  let tags l = "[" ^ String.concat "; " l ^ "]" in
+  let customer (c : W.Customer.t) =
+    Printf.sprintf "customer %Ld %s %s %s %s phone %s %s verified %s tags %s %s" c.id (id c.graphql_id) (s c.email)
+      (s c.first_name) (s c.last_name) (s c.phone) (s c.state) (b c.verified_email) (tags c.tags) (time c.created_at)
+  in
+  let o_customer c = match c with Some c -> customer c | None -> "no customer" in
+  let event = function
+    | None -> "not one of these topics"
+    | Some (Error _) -> "not decoded"
+    | Some (Ok (E.Order o)) ->
+        Printf.sprintf "order %Ld %s %s number %s %s %s %s total %s subtotal %s tax %s %s/%s test %s tags %s; %s; %s"
+          o.id (id o.graphql_id) (s o.name) (int o.order_number) (s o.email) (time o.created_at) (s o.currency)
+          (s o.total_price) (s o.subtotal_price) (s o.total_tax) (s o.financial_status) (s o.fulfillment_status)
+          (b o.test) (tags o.tags) (o_customer o.customer)
+          (String.concat "; "
+             (List.map
+                (fun (l : W.Order.line_item) ->
+                  Printf.sprintf "item %Ld %s product %s variant %s %s %s sku %s %s x %s" l.id (id l.graphql_id)
+                    (i64 l.product_id) (i64 l.variant_id) (s l.title) (s l.variant_title) (s l.sku) (int l.quantity)
+                    (s l.price))
+                o.line_items))
+    | Some (Ok (E.Product p)) ->
+        Printf.sprintf "product %Ld %s %s %s %s %s %s tags %s created %s published %s; %s" p.id (id p.graphql_id)
+          (s p.title) (s p.handle) (s p.status) (s p.vendor) (s p.product_type) (tags p.tags) (time p.created_at)
+          (time p.published_at)
+          (String.concat "; "
+             (List.map
+                (fun (v : W.Product.variant) ->
+                  Printf.sprintf "variant %Ld %s of %s %s %s sku %s stock %s" v.id (id v.graphql_id) (i64 v.product_id)
+                    (s v.title) (s v.price) (s v.sku) (int v.inventory_quantity))
+                p.variants))
+    | Some (Ok (E.Customer c)) -> customer c
+    | Some (Ok (E.Deleted n)) -> Printf.sprintf "deleted %Ld" n
+    | Some (Ok (E.App_uninstalled sh)) ->
+        Printf.sprintf "uninstalled by %Ld %s %s domain %s %s plan %s %s" sh.id (s sh.name) (s sh.email) (s sh.domain)
+          (s sh.myshopify_domain) (s sh.plan_name) (s sh.currency)
+  in
+  let order =
+    {|{"id":820982911946154508,"admin_graphql_api_id":"gid://shopify/Order/820982911946154508","name":"#9999","order_number":1234,"email":"jon@example.com","created_at":"2021-12-31T19:00:00-05:00","updated_at":"2021-12-31T19:00:00-05:00","processed_at":"2021-12-31T19:00:00-05:00","cancelled_at":"2021-12-31T19:00:00-05:00","currency":"USD","total_price":"404.95","subtotal_price":"404.95","total_tax":"0.00","financial_status":"voided","fulfillment_status":null,"test":true,"tags":"tag1, tag2","note":null,"discount_codes":[],"customer":{"id":115310627314723954,"admin_graphql_api_id":"gid://shopify/Customer/115310627314723954","email":"john@example.com","first_name":"John","last_name":"Smith","default_address":{"city":"Ottawa"}},"line_items":[{"id":487817672276298554,"admin_graphql_api_id":"gid://shopify/LineItem/487817672276298554","product_id":788032119674292922,"variant_id":null,"title":"Aviator sunglasses","variant_title":null,"sku":"SKU2006-001","quantity":1,"price":"89.99","price_set":{"shop_money":{"amount":"89.99"}}}],"fulfillments":[],"payment_terms":null}|}
+  in
+  let product =
+    {|{"id":788032119674292922,"admin_graphql_api_id":"gid://shopify/Product/788032119674292922","title":"Example T-Shirt","body_html":null,"handle":"example-t-shirt","status":"active","vendor":"Acme","product_type":"Shirts","created_at":null,"updated_at":"2021-12-31T19:00:00-05:00","published_at":"2021-12-31T19:00:00-05:00","tags":"example, mens, t-shirt","variants":[{"id":642667041472713922,"admin_graphql_api_id":"gid://shopify/ProductVariant/642667041472713922","product_id":788032119674292922,"title":"Small","price":"19.99","sku":null,"inventory_quantity":75},{"id":757650484644203962,"product_id":788032119674292922,"title":"Medium","price":"19.99","inventory_quantity":50}],"options":[],"images":[],"image":null,"media":[]}|}
+  in
+  let customer_body =
+    {|{"id":706405506930370084,"admin_graphql_api_id":"gid://shopify/Customer/706405506930370084","email":"bob@biller.com","first_name":"Bob","last_name":"Biller","phone":null,"created_at":"2021-12-31T19:00:00-05:00","updated_at":"2021-12-31T19:00:00-05:00","state":"disabled","verified_email":true,"note":"This customer loves ice cream","addresses":[],"tax_exemptions":[]}|}
+  in
+  List.iter
+    (fun (name, topic, body) -> Printf.printf "  %-26s %s\n" name (event (E.of_delivery (delivery topic body))))
+    [
+      ("orders/create", "orders/create", order);
+      ("orders/paid", "orders/paid", order);
+      ("an order, few fields", "orders/updated", {|{"id":450789469,"total_price":"10.00","line_items":null}|});
+      ("an order, no id", "orders/create", {|{"name":"#1001"}|});
+      ("a time that is not one", "orders/create", {|{"id":1,"created_at":"yesterday"}|});
+      ("products/update", "products/update", product);
+      ("customers/create", "customers/create", customer_body);
+      ("orders/delete", "orders/delete", {|{"id":820982911946154508}|});
+      ( "customers/delete",
+        "customers/delete",
+        {|{"id":706405506930370084,"tax_exemptions":[],"admin_graphql_api_id":"gid://shopify/Customer/706405506930370084"}|}
+      );
+      ( "app/uninstalled",
+        "app/uninstalled",
+        {|{"id":548380009,"name":"Super Toys","email":"super@supertoys.com","domain":null,"myshopify_domain":null,"plan_name":"enterprise","currency":"USD","enabled_presentment_currencies":["USD"]}|}
+      );
+      ("customers/data_request", "customers/data_request", {|{"shop_id":1}|});
+    ];
+  (* Integers from 2^53 on, anywhere but in strings, reach the codec as
+     strings; the others are left alone. *)
+  let ints = Jsont.Object.map Fun.id |> Jsont.Object.mem "a" Jsont.json |> Jsont.Object.skip_unknown |> Jsont.Object.finish in
+  List.iter
+    (fun body ->
+      Printf.printf "  %-26s %s\n" body
+        (match W.payload ints (delivery "x/y" body) with
+        | Ok j -> Format.asprintf "%a" Jsont.pp_json j
+        | Error _ -> "not decoded"))
+    [
+      {|{"a":[9007199254740991,9007199254740992,-9007199254740991,-9007199254740992,12345678901234567890]}|};
+      {|{"a":[1.5e300,-0.25,10000000000000000.5,0]}|};
+      {|{"a":"9007199254740993 \" 9007199254740993"}|};
+    ];
+  let int64s = Jsont.Object.map Fun.id |> Jsont.Object.mem "a" (Jsont.list Jsont.int64) |> Jsont.Object.finish in
+  let body = {|{"a":[9007199254740991,9007199254740992,-9007199254740991,-9007199254740992]}|} in
+  Printf.printf "  %-26s %s\n" "int64, around 2^53"
+    (match W.payload int64s (delivery "x/y" body) with
+    | Ok l -> String.concat " " (List.map Int64.to_string l)
+    | Error _ -> "not decoded");
+  let big = {|{"shop_id":820982911946154508,"shop_domain":"s.myshopify.com"}|} in
+  Printf.printf "  %-26s %s\n" "shop/redact, a big id" (compliance (C.of_delivery (delivery "shop/redact" big)))
 
 (* Bulk mutations: the file of variables, and the target that
    stagedUploadsCreate gives. *)

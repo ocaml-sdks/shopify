@@ -164,7 +164,13 @@ module Webhook : sig
   (** [payload codec d] decodes [d]'s body with [codec]. A payload
       follows the REST API's resource for its topic, not the GraphQL
       types: a product's has [title] and [body_html], and its variants
-      their [inventory_quantity]. *)
+      their [inventory_quantity]. {!Order}, {!Product}, {!Customer} and
+      {!Shop} decode the members of the most common ones.
+
+      An integer of the body from 2{^53} on, which a float may not hold
+      exactly, reaches [codec] as a string, which [Jsont.int64] decodes
+      exactly: the IDs of Shopify's sample payloads are that large. A
+      codec that reads such a member with [Jsont.number] fails. *)
 
   val graphql_id : delivery -> 'a Graphql_select.Id.t option
   (** [graphql_id d] is the GraphQL id of the payload's resource, its
@@ -201,6 +207,137 @@ module Webhook : sig
     val of_delivery : delivery -> (t, string) result option
     (** [of_delivery d] is [d]'s payload, decoded, if its topic is one of
         the three: [None] otherwise. *)
+  end
+
+  (** {2 Orders, products and customers}
+
+      The payloads of the most common topics, with the members that most
+      servers need; [payload] with a codec of your own reads the others.
+      Every member but the ID is an option: a payload may give [null],
+      and leaves out the fields that a subscription does not name in its
+      [includeFields]. Amounts of money are decimal strings, as Shopify
+      writes them, such as ["404.95"], in the order's [currency]. Tags
+      are a list, from the comma-separated string of the payload. *)
+
+  module Customer : sig
+    type t = {
+      id : int64;
+      graphql_id : Shopify_graphql.Customer.t Graphql_select.Id.t option;
+          (** The [admin_graphql_api_id], to read the customer with a typed query. *)
+      email : string option;
+      first_name : string option;
+      last_name : string option;
+      phone : string option;
+      state : string option;  (** The state of the customer's account, such as ["enabled"]. *)
+      verified_email : bool option;
+      tags : string list;
+      created_at : Ptime.t option;
+      updated_at : Ptime.t option;
+    }
+
+    val jsont : t Jsont.t
+    (** The payload of [customers/create] and [customers/update], and an
+        order's customer. *)
+  end
+
+  module Product : sig
+    type variant = {
+      id : int64;
+      graphql_id : Shopify_graphql.Product_variant.t Graphql_select.Id.t option;
+      product_id : int64 option;
+      title : string option;
+      price : string option;
+      sku : string option;
+      inventory_quantity : int option;
+    }
+
+    type t = {
+      id : int64;
+      graphql_id : Shopify_graphql.Product.t Graphql_select.Id.t option;
+      title : string option;
+      handle : string option;
+      status : string option;  (** Such as ["active"] or ["draft"]. *)
+      vendor : string option;
+      product_type : string option;
+      tags : string list;
+      created_at : Ptime.t option;
+      updated_at : Ptime.t option;
+      published_at : Ptime.t option;
+      variants : variant list;
+    }
+
+    val jsont : t Jsont.t
+    (** The payload of [products/create] and [products/update]. *)
+  end
+
+  module Order : sig
+    type line_item = {
+      id : int64;
+      graphql_id : Shopify_graphql.Line_item.t Graphql_select.Id.t option;
+      product_id : int64 option;
+      variant_id : int64 option;
+      title : string option;
+      variant_title : string option;
+      sku : string option;
+      quantity : int option;
+      price : string option;  (** The price of one. *)
+    }
+
+    type t = {
+      id : int64;
+      graphql_id : Shopify_graphql.Order.t Graphql_select.Id.t option;
+      name : string option;  (** Such as ["#1001"]. *)
+      order_number : int option;
+      email : string option;
+      created_at : Ptime.t option;
+      updated_at : Ptime.t option;
+      processed_at : Ptime.t option;
+      cancelled_at : Ptime.t option;
+      currency : string option;
+      total_price : string option;
+      subtotal_price : string option;
+      total_tax : string option;
+      financial_status : string option;  (** Such as ["paid"] or ["refunded"]. *)
+      fulfillment_status : string option;  (** Such as ["fulfilled"], or [None]. *)
+      test : bool option;
+      tags : string list;
+      customer : Customer.t option;
+      line_items : line_item list;
+    }
+
+    val jsont : t Jsont.t
+    (** The payload of [orders/create], [orders/updated], [orders/paid],
+        [orders/cancelled] and [orders/fulfilled]. *)
+  end
+
+  module Shop : sig
+    type t = {
+      id : int64;
+      name : string option;
+      email : string option;
+      domain : string option;
+      myshopify_domain : string option;
+      plan_name : string option;
+      currency : string option;
+    }
+
+    val jsont : t Jsont.t
+    (** The payload of [app/uninstalled]: the shop that uninstalled the
+        app. *)
+  end
+
+  module Event : sig
+    type t =
+      | Order of Order.t
+      | Product of Product.t
+      | Customer of Customer.t
+      | Deleted of int64  (** [orders/delete], [products/delete] or [customers/delete]: the ID only. *)
+      | App_uninstalled of Shop.t
+
+    val of_delivery : delivery -> (t, string) result option
+    (** [of_delivery d] is [d]'s payload, decoded, if its topic is one of
+        those above: [None] otherwise. The topic, [d.topic], says what
+        happened, such as [orders/paid]. *)
   end
 end
 
