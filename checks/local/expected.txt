@@ -13,5 +13,5 @@ bulk mutation refused                  the bulk operation was refused: The JSONL
 an app's token                         Test shop, EUR, tokens: 1
 an app's token, revoked                Test shop, EUR, tokens: 2
 bulk query, an app's token             5 lines: 2 products, 3 variants
-an app with a wrong secret             request failed: HTTP 400, code invalid_client: OAuth error invalid_client (HTTP 400 from SERVER/admin/oauth/access_token): Client authentication failed.
+an app with a wrong secret             request failed: HTTP 400, code invalid_request: OAuth error invalid_request (HTTP 400 from SERVER/admin/oauth/access_token): Missing or invalid client secret
 an app, from the environment           Test shop, EUR, tokens: 1

@@ -5,12 +5,6 @@
   a bulk query, but none was throttled. The stand-in of `checks/local`
   assumes the throttled answer's status and body, which Shopify's
   documentation does not show.
-- A refused grant has not been seen from a real shop: the stand-in's
-  answer to a wrong secret is assumed. The live check passed with an
-  app's tokens on a development store.
-- A client made with `Client.from_env`, rather than the runners'
-  `from_env`, without `SHOPIFY_SHOP`, still fails with openapi-gen's
-  message about a missing base URL, which does not name the variable.
 - Webhooks: nothing decodes the payloads of other topics than the
   privacy webhooks, whose JSON follows the REST API's resources rather
   than the GraphQL types. Not checked against a real delivery: the

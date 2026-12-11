@@ -9,7 +9,7 @@ POST /admin/oauth/access_token is the client credentials grant, as
 Shopify's documentation shows it: a form with grant_type
 client_credentials, a client_id and its secret, SECRET-<client_id>, gives
 a new token that lasts a day; a wrong secret gives a 400 and
-invalid_client (the error's body is assumed). The shapes
+invalid_request, with the description that a real shop gave. The shapes
 of the answers follow Shopify's documentation where it shows them (a
 successful answer and its cost, MAX_COST_EXCEEDED, the start and the
 results of a bulk query, an error as a string). Those it does not show
@@ -219,7 +219,7 @@ class Handler(BaseHTTPRequestHandler):
         if one("grant_type") != "client_credentials":
             return self.send(400, {"error": "unsupported_grant_type"})
         if client is None or one("client_secret") != "SECRET-" + client:
-            return self.send(400, {"error": "invalid_client", "error_description": "Client authentication failed."})
+            return self.send(400, {"error": "invalid_request", "error_description": "Missing or invalid client secret"})
         n = HITS["grant_" + client] = HITS.get("grant_" + client, 0) + 1
         token = "%s-%d" % (client, n)
         APP_TOKENS.add(token)
