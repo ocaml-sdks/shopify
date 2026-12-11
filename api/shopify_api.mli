@@ -37,7 +37,8 @@ val token_endpoint : string -> string
     [https://my-store.myshopify.com/admin/oauth/access_token]. Raises
     [Invalid_argument] as {!base_url} does. *)
 
-val app : client_id:string -> client_secret:string -> string -> Openapi_oauth2.client
+val app :
+  client_id:string -> client_secret:string -> string -> Openapi_oauth2.client
 (** [app ~client_id ~client_secret shop] is the app [client_id], with its
     secret, for [shop]'s token endpoint: what the runners'
     [app_credentials] take. Raises [Invalid_argument] as {!base_url} does. *)
@@ -52,6 +53,7 @@ val path : string
 (** The path of the GraphQL endpoint, relative to the base URL:
     ["/graphql.json"]. *)
 
+module Api : Openapi_runner.API
 (** The API's settings, for the runners: [Openapi_lwt.Make (Shopify_api.Api)].
 
     From the environment:
@@ -67,7 +69,6 @@ val path : string
     runners' [Client.from_env] takes the shop's base URL as
     {!base_url_from_env} does, from its [getenv] too, and fails at once
     without one, with a message that names [SHOPIFY_SHOP]. *)
-module Api : Openapi_runner.API
 
 val base_url_from_env : ?getenv:(string -> string option) -> unit -> string
 (** [base_url_from_env ()] is the base URL that the runners' [from_env]
@@ -160,6 +161,7 @@ module Storefront : sig
   (** [mutation_op ~buyer_ip m] is as {!query_op}, for the mutation [m],
       such as [cartLinesAdd]. *)
 
+  module Api : Openapi_runner.API
   (** The API's settings, for the runners: [Openapi_lwt.Make
       (Shopify_api.Storefront.Api)], which the runners' [Storefront]
       modules are.
@@ -178,7 +180,6 @@ module Storefront : sig
       the Storefront API reports no cost. The runners'
       [Storefront.Client.from_env] fails at once without a shop, with a
       message that names [SHOPIFY_SHOP]. *)
-  module Api : Openapi_runner.API
 
   val base_url_from_env : ?getenv:(string -> string option) -> unit -> string
   (** [base_url_from_env ()] is [SHOPIFY_STOREFRONT_BASE_URL], or else the
@@ -221,16 +222,19 @@ module Webhook : sig
 
   type delivery = {
     topic : string;  (** [X-Shopify-Topic], such as ["products/update"]. *)
-    shop_domain : string;  (** [X-Shopify-Shop-Domain], the shop's [myshopify.com] domain. *)
+    shop_domain : string;
+        (** [X-Shopify-Shop-Domain], the shop's [myshopify.com] domain. *)
     webhook_id : string;
         (** [X-Shopify-Webhook-Id], the same for each attempt to deliver it:
             the key to skip a delivery already handled. *)
     event_id : string option;
         (** [X-Shopify-Event-Id], the same for the deliveries of one change,
             to several subscriptions. *)
-    api_version : string option;  (** [X-Shopify-API-Version], the version of the payload. *)
+    api_version : string option;
+        (** [X-Shopify-API-Version], the version of the payload. *)
     triggered_at : Ptime.t option;  (** [X-Shopify-Triggered-At]. *)
-    name : string option;  (** [X-Shopify-Name], the subscription's name, if it has one. *)
+    name : string option;
+        (** [X-Shopify-Name], the subscription's name, if it has one. *)
     body : string;  (** The payload, as received: JSON. *)
   }
   (** A webhook's delivery, signed. *)
@@ -238,7 +242,11 @@ module Webhook : sig
   type error = [ `Missing_header of string | `Bad_signature ]
 
   val receive :
-    ?previous_secret:string -> secret:string -> headers:(string * string) list -> string -> (delivery, error) result
+    ?previous_secret:string ->
+    secret:string ->
+    headers:(string * string) list ->
+    string ->
+    (delivery, error) result
   (** [receive ~secret ~headers body] is the delivery of a webhook, from
       the request's headers, in any case, and its body as received: an
       error if the signature is not that of the app's client [secret], or
@@ -288,9 +296,14 @@ module Webhook : sig
           customer : customer;
           orders_requested : int64 list;
           data_request_id : int64 option;
-        }  (** [customers/data_request]: the customer's data, to send to the shop. *)
-      | Customers_redact of { shop_id : int64; shop_domain : string; customer : customer; orders_to_redact : int64 list }
-          (** [customers/redact]: the customer's data, to delete. *)
+        }
+          (** [customers/data_request]: the customer's data, to send to the shop. *)
+      | Customers_redact of {
+          shop_id : int64;
+          shop_domain : string;
+          customer : customer;
+          orders_to_redact : int64 list;
+        }  (** [customers/redact]: the customer's data, to delete. *)
       | Shop_redact of { shop_id : int64; shop_domain : string }
           (** [shop/redact]: the shop's data, to delete. *)
 
@@ -318,7 +331,8 @@ module Webhook : sig
       first_name : string option;
       last_name : string option;
       phone : string option;
-      state : string option;  (** The state of the customer's account, such as ["enabled"]. *)
+      state : string option;
+          (** The state of the customer's account, such as ["enabled"]. *)
       verified_email : bool option;
       tags : string list;
       created_at : Ptime.t option;
@@ -387,8 +401,10 @@ module Webhook : sig
       total_price : string option;
       subtotal_price : string option;
       total_tax : string option;
-      financial_status : string option;  (** Such as ["paid"] or ["refunded"]. *)
-      fulfillment_status : string option;  (** Such as ["fulfilled"], or [None]. *)
+      financial_status : string option;
+          (** Such as ["paid"] or ["refunded"]. *)
+      fulfillment_status : string option;
+          (** Such as ["fulfilled"], or [None]. *)
       test : bool option;
       tags : string list;
       customer : Customer.t option;
@@ -421,7 +437,8 @@ module Webhook : sig
       | Order of Order.t
       | Product of Product.t
       | Customer of Customer.t
-      | Deleted of int64  (** [orders/delete], [products/delete] or [customers/delete]: the ID only. *)
+      | Deleted of int64
+          (** [orders/delete], [products/delete] or [customers/delete]: the ID only. *)
       | App_uninstalled of Shop.t
 
     val of_delivery : delivery -> (t, string) result option
@@ -456,7 +473,11 @@ module Cost : sig
 end
 
 val classify :
-  now:float -> status:int -> headers:(string * string) list -> string -> Openapi_runner.Retry.verdict
+  now:float ->
+  status:int ->
+  headers:(string * string) list ->
+  string ->
+  Openapi_runner.Retry.verdict
 (** The classification of the API's retry rules. A throttled query gets
     an error whose code is [THROTTLED]: it is a rate limit
     ([Graphql_select_openapi.classify]), retried once the bucket holds its
@@ -483,7 +504,11 @@ module Graphql (Runner : Openapi_runner.RUNNER) : sig
     connection:('a -> 'item list * Graphql_select.Connection.page_info) ->
     ('acc -> 'item list -> 'acc Runner.Io.t) ->
     'acc ->
-    ('acc, [ `Request of Openapi_runner.error | `Graphql of Graphql_select.Response.error list ]) result Runner.Io.t
+    ( 'acc,
+      [ `Request of Openapi_runner.error
+      | `Graphql of Graphql_select.Response.error list ] )
+    result
+    Runner.Io.t
 
   val run :
     Runner.client ->
@@ -515,7 +540,8 @@ module Graphql (Runner : Openapi_runner.RUNNER) : sig
     ?compact:bool ->
     ?operation_name:string ->
     ?after:string ->
-    (string option -> ('items * Graphql_select.Connection.page_info) Graphql_select.Query.t) ->
+    (string option ->
+    ('items * Graphql_select.Connection.page_info) Graphql_select.Query.t) ->
     ('acc -> 'items -> 'acc Runner.Io.t) ->
     'acc ->
     ('acc, Graphql_select_openapi.failure) result Runner.Io.t
@@ -566,7 +592,8 @@ module Graphql (Runner : Openapi_runner.RUNNER) : sig
     ?operation_name:string ->
     ?batch:int ->
     ?cost:Graphql_select.Cost.t ->
-    ('k Graphql_select.Id.t list -> ('a option, Graphql_select.Error.t) result list Graphql_select.Query.t) ->
+    ('k Graphql_select.Id.t list ->
+    ('a option, Graphql_select.Error.t) result list Graphql_select.Query.t) ->
     'k Graphql_select.Id.t list ->
     ('a option, Graphql_select_openapi.failure) result list Runner.Io.t
   (** [lookup client nodes ids] is the result of each ID of [ids], from
@@ -610,9 +637,12 @@ module Bulk : sig
     id : Shopify_graphql.Bulk_operation.t Graphql_select.Id.t;
     status : Shopify_graphql.Types.bulk_operation_status;
     error_code : Shopify_graphql.Types.bulk_operation_error_code option;
-    object_count : string;  (** The number of objects written so far, in decimal. *)
-    url : string option;  (** The results, once done: [None] if there are none. *)
-    partial_data_url : string option;  (** The results written before a failure. *)
+    object_count : string;
+        (** The number of objects written so far, in decimal. *)
+    url : string option;
+        (** The results, once done: [None] if there are none. *)
+    partial_data_url : string option;
+        (** The results written before a failure. *)
   }
   (** A bulk operation, as {!val-status} reads it. *)
 
@@ -623,25 +653,36 @@ module Bulk : sig
           the field of the input that each error concerns, and its
           message. *)
     | `Not_found  (** The operation is gone. *)
-    | `No_upload_target  (** Shopify gave no place for a bulk mutation's variables. *)
+    | `No_upload_target
+      (** Shopify gave no place for a bulk mutation's variables. *)
     | `Bulk_failed of operation  (** It failed, was canceled or expired. *) ]
 
   val start :
-    string -> ((operation option * (string list option * string) list) option, Graphql_select.Error.t) result Openapi_runtime.op
+    string ->
+    ( (operation option * (string list option * string) list) option,
+      Graphql_select.Error.t )
+    result
+    Openapi_runtime.op
   (** [start query] is the mutation that starts a bulk query, whose
       document is [query], such as
       ["{ products { edges { node { id title } } } }"]. *)
 
   val started :
-    ((operation option * (string list option * string) list) option, Graphql_select_openapi.failure) result ->
+    ( (operation option * (string list option * string) list) option,
+      Graphql_select_openapi.failure )
+    result ->
     (operation, failure) result
   (** [started r] is the operation that {!start} started, from the
       runner's result. *)
 
-  val status : Shopify_graphql.Bulk_operation.t Graphql_select.Id.t -> (operation option, Graphql_select.Error.t) result Openapi_runtime.op
+  val status :
+    Shopify_graphql.Bulk_operation.t Graphql_select.Id.t ->
+    (operation option, Graphql_select.Error.t) result Openapi_runtime.op
   (** [status id] is the query that reads the operation [id]. *)
 
-  val finished : (operation option, Graphql_select.Error.t) result -> (operation, failure) result option
+  val finished :
+    (operation option, Graphql_select.Error.t) result ->
+    (operation, failure) result option
   (** [finished r] is [None] while the operation that {!val-status} read is
       running, and its outcome once it is over: [Ok] once completed,
       [Error] otherwise. It suits the runners' [poll]. *)
@@ -664,21 +705,26 @@ module Bulk : sig
 
   type target = {
     url : string;  (** Where to send the file, on another host than the shop. *)
-    parameters : (string * string) list;  (** The form's fields, signed, to send before it. *)
+    parameters : (string * string) list;
+        (** The form's fields, signed, to send before it. *)
   }
   (** Where to upload the variables. *)
 
   val stage :
     ?filename:string ->
     unit ->
-    ( ((string option * (string * string) list) list option * (string list option * string) list) option,
+    ( ((string option * (string * string) list) list option
+      * (string list option * string) list)
+      option,
       Graphql_select.Error.t )
     result
     Openapi_runtime.op
   (** [stage ()] is the mutation that asks for a {!target}. *)
 
   val staged :
-    ( ((string option * (string * string) list) list option * (string list option * string) list) option,
+    ( ((string option * (string * string) list) list option
+      * (string list option * string) list)
+      option,
       Graphql_select_openapi.failure )
     result ->
     (target, failure) result
@@ -702,7 +748,10 @@ module Bulk : sig
     ?client_identifier:string ->
     mutation:string ->
     string ->
-    ((operation option * (string list option * string) list) option, Graphql_select.Error.t) result Openapi_runtime.op
+    ( (operation option * (string list option * string) list) option,
+      Graphql_select.Error.t )
+    result
+    Openapi_runtime.op
   (** [run_mutation ~mutation path] is the mutation that starts the bulk
       mutation [mutation] on the variables uploaded at [path]. {!started}
       reads its result. *)

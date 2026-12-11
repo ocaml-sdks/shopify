@@ -4,37 +4,69 @@ let path = "/graphql.json"
 (* The shop's host, for [fn]'s errors. *)
 let host fn shop =
   let shop = String.trim shop in
-  let label c = Char.equal c '-' || ('a' <= c && c <= 'z') || ('0' <= c && c <= '9') in
-  let host_ok = shop <> "" && String.for_all (fun c -> label c || Char.equal c '.') shop in
-  if not host_ok || shop.[0] = '.' || shop.[0] = '-' || shop.[String.length shop - 1] = '.' then
-    invalid_arg (Printf.sprintf "Shopify_api.%s: not a shop: %s" fn shop);
+  let label c =
+    Char.equal c '-' || ('a' <= c && c <= 'z') || ('0' <= c && c <= '9')
+  in
+  let host_ok =
+    shop <> "" && String.for_all (fun c -> label c || Char.equal c '.') shop
+  in
+  if
+    (not host_ok)
+    || shop.[0] = '.'
+    || shop.[0] = '-'
+    || shop.[String.length shop - 1] = '.'
+  then invalid_arg (Printf.sprintf "Shopify_api.%s: not a shop: %s" fn shop);
   if String.contains shop '.' then shop else shop ^ ".myshopify.com"
 
-let base_url ?(version = version) shop = Printf.sprintf "https://%s/admin/api/%s" (host "base_url" shop) version
-let token_endpoint shop = Printf.sprintf "https://%s/admin/oauth/access_token" (host "token_endpoint" shop)
+let base_url ?(version = version) shop =
+  Printf.sprintf "https://%s/admin/api/%s" (host "base_url" shop) version
+
+let token_endpoint shop =
+  Printf.sprintf "https://%s/admin/oauth/access_token"
+    (host "token_endpoint" shop)
 
 let app ~client_id ~client_secret shop =
-  Openapi_oauth2.client ~client_secret ~token_endpoint:(token_endpoint shop) client_id
+  Openapi_oauth2.client ~client_secret ~token_endpoint:(token_endpoint shop)
+    client_id
 
-let token_headers (t : Openapi_oauth2.token) = [ ("X-Shopify-Access-Token", t.access_token) ]
+let token_headers (t : Openapi_oauth2.token) =
+  [ ("X-Shopify-Access-Token", t.access_token) ]
 
 module Cost = struct
-  type t = { requested : float; actual : float option; maximum : float; available : float; restore_rate : float }
+  type t = {
+    requested : float;
+    actual : float option;
+    maximum : float;
+    available : float;
+    restore_rate : float;
+  }
 
   let num = Jsont.number
-  let throttle_status = Jsont.Object.map (fun maximum available restore_rate -> (maximum, available, restore_rate))
+
+  let throttle_status =
+    Jsont.Object.map (fun maximum available restore_rate ->
+        (maximum, available, restore_rate))
     |> Jsont.Object.mem "maximumAvailable" num ~enc:(fun (m, _, _) -> m)
     |> Jsont.Object.mem "currentlyAvailable" num ~enc:(fun (_, a, _) -> a)
     |> Jsont.Object.mem "restoreRate" num ~enc:(fun (_, _, r) -> r)
     |> Jsont.Object.skip_unknown |> Jsont.Object.finish
 
   let jsont =
-    Jsont.Object.map ~kind:"Shopify cost" (fun requested actual (maximum, available, restore_rate) ->
-        { requested; actual = Option.join actual; maximum; available; restore_rate })
+    Jsont.Object.map ~kind:"Shopify cost"
+      (fun requested actual (maximum, available, restore_rate) ->
+        {
+          requested;
+          actual = Option.join actual;
+          maximum;
+          available;
+          restore_rate;
+        })
     |> Jsont.Object.mem "requestedQueryCost" num ~enc:(fun c -> c.requested)
     (* null in a throttled response, since the query did not run *)
-    |> Jsont.Object.opt_mem "actualQueryCost" (Jsont.option num) ~enc:(fun c -> Some c.actual)
-    |> Jsont.Object.mem "throttleStatus" throttle_status ~enc:(fun c -> (c.maximum, c.available, c.restore_rate))
+    |> Jsont.Object.opt_mem "actualQueryCost" (Jsont.option num) ~enc:(fun c ->
+        Some c.actual)
+    |> Jsont.Object.mem "throttleStatus" throttle_status ~enc:(fun c ->
+        (c.maximum, c.available, c.restore_rate))
     |> Jsont.Object.skip_unknown |> Jsont.Object.finish
 
   let extensions =
@@ -47,7 +79,10 @@ module Cost = struct
     |> Jsont.Object.opt_mem "extensions" extensions ~enc:(fun e -> Some e)
     |> Jsont.Object.skip_unknown |> Jsont.Object.finish
 
-  let of_body body = match Jsont_bytesrw.decode_string response body with Ok c -> c | Error _ -> None
+  let of_body body =
+    match Jsont_bytesrw.decode_string response body with
+    | Ok c -> c
+    | Error _ -> None
 
   let wait c =
     if c.restore_rate <= 0. || c.requested > c.maximum then None
@@ -57,21 +92,30 @@ module Cost = struct
 end
 
 let classify ~now ~status ~headers body =
-  match Graphql_select_openapi.classify Openapi_runner.Retry.default_rules.classify ~now ~status ~headers body with
+  match
+    Graphql_select_openapi.classify Openapi_runner.Retry.default_rules.classify
+      ~now ~status ~headers body
+  with
   | Rate_limit ({ delay = None; _ } as r) -> (
       match Option.bind (Cost.of_body body) Cost.wait with
       | Some d -> Openapi_runner.Retry.Rate_limit { r with delay = Some d }
       | None -> Openapi_runner.Retry.Rate_limit r)
   | v -> v
 
-let env_get getenv v = match getenv v with Some s when String.trim s <> "" -> Some (String.trim s) | _ -> None
+let env_get getenv v =
+  match getenv v with
+  | Some s when String.trim s <> "" -> Some (String.trim s)
+  | _ -> None
 
 let base_url_from_env ?(getenv = Sys.getenv_opt) () =
   match (env_get getenv "SHOPIFY_BASE_URL", env_get getenv "SHOPIFY_SHOP") with
   | Some b, _ -> b
   | None, Some shop -> (
-      try base_url shop with Invalid_argument _ -> failwith ("Shopify: SHOPIFY_SHOP is not a shop: " ^ shop))
-  | None, None -> failwith "Shopify: set SHOPIFY_SHOP to the shop, such as my-store"
+      try base_url shop
+      with Invalid_argument _ ->
+        failwith ("Shopify: SHOPIFY_SHOP is not a shop: " ^ shop))
+  | None, None ->
+      failwith "Shopify: set SHOPIFY_SHOP to the shop, such as my-store"
 
 module Api = struct
   include Openapi_runner.Env_api (struct
@@ -81,25 +125,35 @@ module Api = struct
       (* A value that is not a shop leaves no base URL, rather than fail
          when the program starts. *)
       match Sys.getenv_opt "SHOPIFY_SHOP" with
-      | Some shop -> ( try Some (base_url shop) with Invalid_argument _ -> None)
+      | Some shop -> (
+          try Some (base_url shop) with Invalid_argument _ -> None)
       | None -> None
 
-    let credentials = [ ("SHOPIFY_ACCESS_TOKEN", fun v -> Openapi_runner.Headers [ ("X-Shopify-Access-Token", v) ]) ]
+    let credentials =
+      [
+        ( "SHOPIFY_ACCESS_TOKEN",
+          fun v -> Openapi_runner.Headers [ ("X-Shopify-Access-Token", v) ] );
+      ]
+
     let headers = []
   end)
 
-  let retry_rules = { Openapi_runner.Retry.default_rules with classify; rate_limit_delay = 1. }
+  let retry_rules =
+    { Openapi_runner.Retry.default_rules with classify; rate_limit_delay = 1. }
 
   (* The settings of the runners' [Client.from_env]: the shop's base URL,
      from [getenv] too, or a failure that names SHOPIFY_SHOP, rather than
      the runner's at the first request. *)
   let config_from_env ?getenv ?timeout ?retry ?log ?user_agent () =
     let c = config_from_env ?getenv ?timeout ?retry ?log ?user_agent () in
-    match c.base_url with Some _ -> c | None -> { c with base_url = Some (base_url_from_env ?getenv ()) }
+    match c.base_url with
+    | Some _ -> c
+    | None -> { c with base_url = Some (base_url_from_env ?getenv ()) }
 end
 
 module Storefront = struct
-  let base_url ?(version = version) shop = Printf.sprintf "https://%s/api/%s" (host "Storefront.base_url" shop) version
+  let base_url ?(version = version) shop =
+    Printf.sprintf "https://%s/api/%s" (host "Storefront.base_url" shop) version
 
   type token = Public of string | Private of string
 
@@ -110,20 +164,30 @@ module Storefront = struct
   let buyer_ip_header ip = ("Shopify-Storefront-Buyer-IP", ip)
 
   let for_buyer buyer_ip op =
-    match buyer_ip with Some ip -> Openapi_runtime.add_headers [ buyer_ip_header ip ] op | None -> op
+    match buyer_ip with
+    | Some ip -> Openapi_runtime.add_headers [ buyer_ip_header ip ] op
+    | None -> op
 
   let query_op ?buyer_ip ?compact ?operation_name q =
-    for_buyer buyer_ip (Graphql_select_openapi.Query.op ~path ?compact ?operation_name q)
+    for_buyer buyer_ip
+      (Graphql_select_openapi.Query.op ~path ?compact ?operation_name q)
 
   let mutation_op ?buyer_ip ?compact ?operation_name m =
-    for_buyer buyer_ip (Graphql_select_openapi.Mutation.op ~path ?compact ?operation_name m)
+    for_buyer buyer_ip
+      (Graphql_select_openapi.Mutation.op ~path ?compact ?operation_name m)
 
   let base_url_from_env ?(getenv = Sys.getenv_opt) () =
-    match (env_get getenv "SHOPIFY_STOREFRONT_BASE_URL", env_get getenv "SHOPIFY_SHOP") with
+    match
+      ( env_get getenv "SHOPIFY_STOREFRONT_BASE_URL",
+        env_get getenv "SHOPIFY_SHOP" )
+    with
     | Some b, _ -> b
     | None, Some shop -> (
-        try base_url shop with Invalid_argument _ -> failwith ("Shopify: SHOPIFY_SHOP is not a shop: " ^ shop))
-    | None, None -> failwith "Shopify: set SHOPIFY_SHOP to the shop, such as my-store"
+        try base_url shop
+        with Invalid_argument _ ->
+          failwith ("Shopify: SHOPIFY_SHOP is not a shop: " ^ shop))
+    | None, None ->
+        failwith "Shopify: set SHOPIFY_SHOP to the shop, such as my-store"
 
   module Api = struct
     include Openapi_runner.Env_api (struct
@@ -131,7 +195,8 @@ module Storefront = struct
 
       let base_url =
         match Sys.getenv_opt "SHOPIFY_SHOP" with
-        | Some shop -> ( try Some (base_url shop) with Invalid_argument _ -> None)
+        | Some shop -> (
+            try Some (base_url shop) with Invalid_argument _ -> None)
         | None -> None
 
       (* None for Env_api, which would require one: the tokens are read
@@ -143,32 +208,42 @@ module Storefront = struct
     let retry_rules = Api.retry_rules
 
     (* The private token first: a server that has both sends it. *)
-    let config_from_env ?(getenv = Sys.getenv_opt) ?timeout ?retry ?log ?user_agent () =
+    let config_from_env ?(getenv = Sys.getenv_opt) ?timeout ?retry ?log
+        ?user_agent () =
       let c = config_from_env ~getenv ?timeout ?retry ?log ?user_agent () in
       let auth =
-        match (env_get getenv "SHOPIFY_STOREFRONT_PRIVATE_TOKEN", env_get getenv "SHOPIFY_STOREFRONT_TOKEN") with
+        match
+          ( env_get getenv "SHOPIFY_STOREFRONT_PRIVATE_TOKEN",
+            env_get getenv "SHOPIFY_STOREFRONT_TOKEN" )
+        with
         | Some t, _ -> Openapi_runner.Headers (token_headers (Private t))
         | None, Some t -> Openapi_runner.Headers (token_headers (Public t))
         | None, None -> Openapi_runner.Headers []
       in
       let c = { c with auth } in
-      match c.base_url with Some _ -> c | None -> { c with base_url = Some (base_url_from_env ~getenv ()) }
+      match c.base_url with
+      | Some _ -> c
+      | None -> { c with base_url = Some (base_url_from_env ~getenv ()) }
   end
 end
 
 (* The scheme, host and port of [url], for [fn]'s errors. *)
 let origin fn url =
-  let fail () = failwith (Printf.sprintf "Shopify_api.%s: not a URL: %s" fn url) in
+  let fail () =
+    failwith (Printf.sprintf "Shopify_api.%s: not a URL: %s" fn url)
+  in
   match String.index_from_opt url 0 ':' with
-  | Some i when i + 2 < String.length url && url.[i + 1] = '/' && url.[i + 2] = '/' -> (
+  | Some i
+    when i + 2 < String.length url && url.[i + 1] = '/' && url.[i + 2] = '/'
+    -> (
       match String.index_from_opt url (i + 3) '/' with
       | Some j when j > i + 3 -> String.sub url 0 j
       | Some _ -> fail ()
       | None -> if String.length url > i + 3 then url else fail ())
   | _ -> fail ()
 
-
-let app_from_env ?(getenv = Sys.getenv_opt) ?timeout ?retry ?log ?user_agent () =
+let app_from_env ?(getenv = Sys.getenv_opt) ?timeout ?retry ?log ?user_agent ()
+    =
   let get = env_get getenv in
   let fail m = failwith ("Shopify_api.app_from_env: " ^ m) in
   match (get "SHOPIFY_CLIENT_ID", get "SHOPIFY_CLIENT_SECRET") with
@@ -185,16 +260,26 @@ let app_from_env ?(getenv = Sys.getenv_opt) ?timeout ?retry ?log ?user_agent () 
       (* The settings that [Api.config_from_env] reads, from the same
          variables, but for the credentials, which the app's tokens
          replace. *)
-      let getenv v = if String.equal v "SHOPIFY_ACCESS_TOKEN" then Some "unused" else getenv v in
+      let getenv v =
+        if String.equal v "SHOPIFY_ACCESS_TOKEN" then Some "unused"
+        else getenv v
+      in
       let config =
-        Api.config_from_env ~getenv ~timeout:(Option.value timeout ~default:Api.timeout) ?retry ?log ?user_agent ()
+        Api.config_from_env ~getenv
+          ~timeout:(Option.value timeout ~default:Api.timeout)
+          ?retry ?log ?user_agent ()
       in
       Some
         ( Openapi_oauth2.client ~client_secret ~token_endpoint client_id,
-          { config with auth = Openapi_runner.Headers []; base_url = Some base_url } )
+          {
+            config with
+            auth = Openapi_runner.Headers [];
+            base_url = Some base_url;
+          } )
 
 module Webhook = struct
-  let signature ~secret body = Openapi_runtime.base64_encode (Openapi_runtime.Sha256.hmac ~key:secret body)
+  let signature ~secret body =
+    Openapi_runtime.base64_encode (Openapi_runtime.Sha256.hmac ~key:secret body)
 
   let verify ~secret ~hmac body =
     (* A base64 HMAC-SHA256 is 44 characters: anything else is not one,
@@ -217,15 +302,25 @@ module Webhook = struct
   let header headers name =
     let name = String.lowercase_ascii name in
     List.find_map
-      (fun (n, v) -> if String.equal (String.lowercase_ascii n) name then Some (String.trim v) else None)
+      (fun (n, v) ->
+        if String.equal (String.lowercase_ascii n) name then
+          Some (String.trim v)
+        else None)
       headers
 
   let receive ?previous_secret ~secret ~headers body =
-    let required n k = match header headers n with Some v when v <> "" -> k v | _ -> Error (`Missing_header n) in
+    let required n k =
+      match header headers n with
+      | Some v when v <> "" -> k v
+      | _ -> Error (`Missing_header n)
+    in
     required "X-Shopify-Hmac-Sha256" @@ fun hmac ->
     let signed =
       verify ~secret ~hmac body
-      || match previous_secret with Some secret -> verify ~secret ~hmac body | None -> false
+      ||
+      match previous_secret with
+      | Some secret -> verify ~secret ~hmac body
+      | None -> false
     in
     if not signed then Error `Bad_signature
     else
@@ -234,7 +329,9 @@ module Webhook = struct
       required "X-Shopify-Webhook-Id" @@ fun webhook_id ->
       let triggered_at =
         Option.bind (header headers "X-Shopify-Triggered-At") (fun s ->
-            match Ptime.of_rfc3339 s with Ok (t, _, _) -> Some t | Error _ -> None)
+            match Ptime.of_rfc3339 s with
+            | Ok (t, _, _) -> Some t
+            | Error _ -> None)
       in
       Ok
         {
@@ -250,7 +347,8 @@ module Webhook = struct
 
   let pp_error ppf : error -> unit = function
     | `Missing_header h -> Format.fprintf ppf "the delivery has no %s header" h
-    | `Bad_signature -> Format.fprintf ppf "the delivery's signature is not the app's"
+    | `Bad_signature ->
+        Format.fprintf ppf "the delivery's signature is not the app's"
 
   (* jsont reads a number as a float, and Jsont.int64 refuses one from
      2^53 on, which a float may not hold exactly: such an integer, as the
@@ -259,8 +357,11 @@ module Webhook = struct
   let quote_big_integers s =
     let n = String.length s in
     let exact tok =
-      let digits = if tok.[0] = '-' then String.sub tok 1 (String.length tok - 1) else tok in
-      String.length digits < 16 || (String.length digits = 16 && digits <= "9007199254740991")
+      let digits =
+        if tok.[0] = '-' then String.sub tok 1 (String.length tok - 1) else tok
+      in
+      String.length digits < 16
+      || (String.length digits = 16 && digits <= "9007199254740991")
     in
     let b = Buffer.create (n + 16) in
     let i = ref 0 and in_string = ref false in
@@ -282,11 +383,21 @@ module Webhook = struct
       end
       else if c = '-' || (c >= '0' && c <= '9') then begin
         let j = ref (!i + 1) in
-        while !j < n && match s.[!j] with '0' .. '9' | '.' | 'e' | 'E' | '+' | '-' -> true | _ -> false do
+        while
+          !j < n
+          &&
+          match s.[!j] with
+          | '0' .. '9' | '.' | 'e' | 'E' | '+' | '-' -> true
+          | _ -> false
+        do
           incr j
         done;
         let tok = String.sub s !i (!j - !i) in
-        let integer = String.for_all (function '0' .. '9' -> true | _ -> false) (String.sub tok 1 (String.length tok - 1)) in
+        let integer =
+          String.for_all
+            (function '0' .. '9' -> true | _ -> false)
+            (String.sub tok 1 (String.length tok - 1))
+        in
         if integer && String.length tok > 1 && not (exact tok) then begin
           Buffer.add_char b '"';
           Buffer.add_string b tok;
@@ -302,7 +413,8 @@ module Webhook = struct
     done;
     Buffer.contents b
 
-  let payload codec d = Jsont_bytesrw.decode_string codec (quote_big_integers d.body)
+  let payload codec d =
+    Jsont_bytesrw.decode_string codec (quote_big_integers d.body)
 
   let graphql_id_jsont =
     Jsont.Object.map ~kind:"payload" Fun.id
@@ -311,11 +423,16 @@ module Webhook = struct
 
   let graphql_id d =
     match payload graphql_id_jsont d with
-    | Ok (Some s) when String.starts_with ~prefix:"gid://shopify/" s -> Some (Graphql_select.Id.of_string s)
+    | Ok (Some s) when String.starts_with ~prefix:"gid://shopify/" s ->
+        Some (Graphql_select.Id.of_string s)
     | _ -> None
 
   module Compliance = struct
-    type customer = { id : int64 option; email : string option; phone : string option }
+    type customer = {
+      id : int64 option;
+      email : string option;
+      phone : string option;
+    }
 
     type t =
       | Customers_data_request of {
@@ -325,13 +442,19 @@ module Webhook = struct
           orders_requested : int64 list;
           data_request_id : int64 option;
         }
-      | Customers_redact of { shop_id : int64; shop_domain : string; customer : customer; orders_to_redact : int64 list }
+      | Customers_redact of {
+          shop_id : int64;
+          shop_domain : string;
+          customer : customer;
+          orders_to_redact : int64 list;
+        }
       | Shop_redact of { shop_id : int64; shop_domain : string }
 
     let nullable c = Jsont.option c
 
     let customer =
-      Jsont.Object.map ~kind:"customer" (fun id email phone -> { id; email; phone })
+      Jsont.Object.map ~kind:"customer" (fun id email phone ->
+          { id; email; phone })
       |> Jsont.Object.mem "id" (nullable Jsont.int64) ~dec_absent:None
       |> Jsont.Object.mem "email" (nullable Jsont.string) ~dec_absent:None
       |> Jsont.Object.mem "phone" (nullable Jsont.string) ~dec_absent:None
@@ -346,14 +469,25 @@ module Webhook = struct
 
     let jsont topic =
       let open Jsont.Object in
-      let shop f = map ~kind:topic f |> mem "shop_id" Jsont.int64 |> mem "shop_domain" Jsont.string in
+      let shop f =
+        map ~kind:topic f |> mem "shop_id" Jsont.int64
+        |> mem "shop_domain" Jsont.string
+      in
       let finish m = m |> skip_unknown |> finish in
       match topic with
       | "customers/data_request" ->
           Some
-            (shop (fun shop_id shop_domain customer orders_requested data_request ->
+            (shop
+               (fun
+                 shop_id shop_domain customer orders_requested data_request ->
                  Customers_data_request
-                   { shop_id; shop_domain; customer; orders_requested; data_request_id = Option.join data_request })
+                   {
+                     shop_id;
+                     shop_domain;
+                     customer;
+                     orders_requested;
+                     data_request_id = Option.join data_request;
+                   })
             |> mem "customer" customer
             |> mem "orders_requested" ids ~dec_absent:[]
             |> opt_mem "data_request" data_request_id
@@ -361,20 +495,29 @@ module Webhook = struct
       | "customers/redact" ->
           Some
             (shop (fun shop_id shop_domain customer orders_to_redact ->
-                 Customers_redact { shop_id; shop_domain; customer; orders_to_redact })
+                 Customers_redact
+                   { shop_id; shop_domain; customer; orders_to_redact })
             |> mem "customer" customer
             |> mem "orders_to_redact" ids ~dec_absent:[]
             |> finish)
-      | "shop/redact" -> Some (shop (fun shop_id shop_domain -> Shop_redact { shop_id; shop_domain }) |> finish)
+      | "shop/redact" ->
+          Some
+            (shop (fun shop_id shop_domain ->
+                 Shop_redact { shop_id; shop_domain })
+            |> finish)
       | _ -> None
 
-    let of_delivery d = Option.map (fun codec -> payload codec d) (jsont d.topic)
+    let of_delivery d =
+      Option.map (fun codec -> payload codec d) (jsont d.topic)
   end
 
   (* The members of the payloads below: all but the ID may be null, or
      absent when the subscription names the fields it wants. *)
   let opt name c m = Jsont.Object.mem name (Jsont.option c) ~dec_absent:None m
-  let list name c m = Jsont.Object.mem name (Jsont.option (Jsont.list c)) ~dec_absent:None m
+
+  let list name c m =
+    Jsont.Object.mem name (Jsont.option (Jsont.list c)) ~dec_absent:None m
+
   let finish m = m |> Jsont.Object.skip_unknown |> Jsont.Object.finish
 
   let time =
@@ -382,15 +525,19 @@ module Webhook = struct
       ~dec:(fun s ->
         match Ptime.of_rfc3339 s with
         | Ok (t, _, _) -> t
-        | Error _ -> Jsont.Error.msgf Jsont.Meta.none "not an RFC 3339 time: %S" s)
+        | Error _ ->
+            Jsont.Error.msgf Jsont.Meta.none "not an RFC 3339 time: %S" s)
       ~enc:(fun t -> Ptime.to_rfc3339 t)
       Jsont.string
 
   let gid s = Option.map Graphql_select.Id.of_string s
+
   let tags s =
     match s with
     | None -> []
-    | Some s -> List.filter (( <> ) "") (List.map String.trim (String.split_on_char ',' s))
+    | Some s ->
+        List.filter (( <> ) "")
+          (List.map String.trim (String.split_on_char ',' s))
 
   let items l = Option.value l ~default:[]
 
@@ -411,7 +558,19 @@ module Webhook = struct
 
     let jsont =
       Jsont.Object.map ~kind:"customer"
-        (fun id graphql_id email first_name last_name phone state verified_email t created_at updated_at ->
+        (fun
+          id
+          graphql_id
+          email
+          first_name
+          last_name
+          phone
+          state
+          verified_email
+          t
+          created_at
+          updated_at
+        ->
           {
             id;
             graphql_id = gid graphql_id;
@@ -427,9 +586,13 @@ module Webhook = struct
           })
       |> Jsont.Object.mem "id" Jsont.int64
       |> opt "admin_graphql_api_id" Jsont.string
-      |> opt "email" Jsont.string |> opt "first_name" Jsont.string |> opt "last_name" Jsont.string
-      |> opt "phone" Jsont.string |> opt "state" Jsont.string |> opt "verified_email" Jsont.bool
-      |> opt "tags" Jsont.string |> opt "created_at" time |> opt "updated_at" time |> finish
+      |> opt "email" Jsont.string
+      |> opt "first_name" Jsont.string
+      |> opt "last_name" Jsont.string
+      |> opt "phone" Jsont.string |> opt "state" Jsont.string
+      |> opt "verified_email" Jsont.bool
+      |> opt "tags" Jsont.string |> opt "created_at" time
+      |> opt "updated_at" time |> finish
   end
 
   module Product = struct
@@ -459,16 +622,41 @@ module Webhook = struct
     }
 
     let variant =
-      Jsont.Object.map ~kind:"variant" (fun id graphql_id product_id title price sku inventory_quantity ->
-          { id; graphql_id = gid graphql_id; product_id; title; price; sku; inventory_quantity })
+      Jsont.Object.map ~kind:"variant"
+        (fun id graphql_id product_id title price sku inventory_quantity ->
+          {
+            id;
+            graphql_id = gid graphql_id;
+            product_id;
+            title;
+            price;
+            sku;
+            inventory_quantity;
+          })
       |> Jsont.Object.mem "id" Jsont.int64
       |> opt "admin_graphql_api_id" Jsont.string
-      |> opt "product_id" Jsont.int64 |> opt "title" Jsont.string |> opt "price" Jsont.string
-      |> opt "sku" Jsont.string |> opt "inventory_quantity" Jsont.int |> finish
+      |> opt "product_id" Jsont.int64
+      |> opt "title" Jsont.string |> opt "price" Jsont.string
+      |> opt "sku" Jsont.string
+      |> opt "inventory_quantity" Jsont.int
+      |> finish
 
     let jsont =
       Jsont.Object.map ~kind:"product"
-        (fun id graphql_id title handle status vendor product_type t created_at updated_at published_at variants ->
+        (fun
+          id
+          graphql_id
+          title
+          handle
+          status
+          vendor
+          product_type
+          t
+          created_at
+          updated_at
+          published_at
+          variants
+        ->
           {
             id;
             graphql_id = gid graphql_id;
@@ -485,10 +673,12 @@ module Webhook = struct
           })
       |> Jsont.Object.mem "id" Jsont.int64
       |> opt "admin_graphql_api_id" Jsont.string
-      |> opt "title" Jsont.string |> opt "handle" Jsont.string |> opt "status" Jsont.string
-      |> opt "vendor" Jsont.string |> opt "product_type" Jsont.string |> opt "tags" Jsont.string
-      |> opt "created_at" time |> opt "updated_at" time |> opt "published_at" time |> list "variants" variant
-      |> finish
+      |> opt "title" Jsont.string |> opt "handle" Jsont.string
+      |> opt "status" Jsont.string |> opt "vendor" Jsont.string
+      |> opt "product_type" Jsont.string
+      |> opt "tags" Jsont.string |> opt "created_at" time
+      |> opt "updated_at" time |> opt "published_at" time
+      |> list "variants" variant |> finish
   end
 
   module Order = struct
@@ -528,18 +718,60 @@ module Webhook = struct
 
     let line_item =
       Jsont.Object.map ~kind:"line item"
-        (fun id graphql_id product_id variant_id title variant_title sku quantity price ->
-          { id; graphql_id = gid graphql_id; product_id; variant_id; title; variant_title; sku; quantity; price })
+        (fun
+          id
+          graphql_id
+          product_id
+          variant_id
+          title
+          variant_title
+          sku
+          quantity
+          price
+        ->
+          {
+            id;
+            graphql_id = gid graphql_id;
+            product_id;
+            variant_id;
+            title;
+            variant_title;
+            sku;
+            quantity;
+            price;
+          })
       |> Jsont.Object.mem "id" Jsont.int64
       |> opt "admin_graphql_api_id" Jsont.string
-      |> opt "product_id" Jsont.int64 |> opt "variant_id" Jsont.int64 |> opt "title" Jsont.string
-      |> opt "variant_title" Jsont.string |> opt "sku" Jsont.string |> opt "quantity" Jsont.int
+      |> opt "product_id" Jsont.int64
+      |> opt "variant_id" Jsont.int64
+      |> opt "title" Jsont.string
+      |> opt "variant_title" Jsont.string
+      |> opt "sku" Jsont.string |> opt "quantity" Jsont.int
       |> opt "price" Jsont.string |> finish
 
     let jsont =
       Jsont.Object.map ~kind:"order"
-        (fun id graphql_id name order_number email created_at updated_at processed_at cancelled_at currency
-             total_price subtotal_price total_tax financial_status fulfillment_status test t customer line_items ->
+        (fun
+          id
+          graphql_id
+          name
+          order_number
+          email
+          created_at
+          updated_at
+          processed_at
+          cancelled_at
+          currency
+          total_price
+          subtotal_price
+          total_tax
+          financial_status
+          fulfillment_status
+          test
+          t
+          customer
+          line_items
+        ->
           {
             id;
             graphql_id = gid graphql_id;
@@ -563,12 +795,21 @@ module Webhook = struct
           })
       |> Jsont.Object.mem "id" Jsont.int64
       |> opt "admin_graphql_api_id" Jsont.string
-      |> opt "name" Jsont.string |> opt "order_number" Jsont.int |> opt "email" Jsont.string
-      |> opt "created_at" time |> opt "updated_at" time |> opt "processed_at" time |> opt "cancelled_at" time
-      |> opt "currency" Jsont.string |> opt "total_price" Jsont.string |> opt "subtotal_price" Jsont.string
-      |> opt "total_tax" Jsont.string |> opt "financial_status" Jsont.string
-      |> opt "fulfillment_status" Jsont.string |> opt "test" Jsont.bool |> opt "tags" Jsont.string
-      |> opt "customer" Customer.jsont |> list "line_items" line_item |> finish
+      |> opt "name" Jsont.string
+      |> opt "order_number" Jsont.int
+      |> opt "email" Jsont.string |> opt "created_at" time
+      |> opt "updated_at" time |> opt "processed_at" time
+      |> opt "cancelled_at" time
+      |> opt "currency" Jsont.string
+      |> opt "total_price" Jsont.string
+      |> opt "subtotal_price" Jsont.string
+      |> opt "total_tax" Jsont.string
+      |> opt "financial_status" Jsont.string
+      |> opt "fulfillment_status" Jsont.string
+      |> opt "test" Jsont.bool |> opt "tags" Jsont.string
+      |> opt "customer" Customer.jsont
+      |> list "line_items" line_item
+      |> finish
   end
 
   module Shop = struct
@@ -583,11 +824,15 @@ module Webhook = struct
     }
 
     let jsont =
-      Jsont.Object.map ~kind:"shop" (fun id name email domain myshopify_domain plan_name currency ->
+      Jsont.Object.map ~kind:"shop"
+        (fun id name email domain myshopify_domain plan_name currency ->
           { id; name; email; domain; myshopify_domain; plan_name; currency })
       |> Jsont.Object.mem "id" Jsont.int64
-      |> opt "name" Jsont.string |> opt "email" Jsont.string |> opt "domain" Jsont.string
-      |> opt "myshopify_domain" Jsont.string |> opt "plan_name" Jsont.string |> opt "currency" Jsont.string
+      |> opt "name" Jsont.string |> opt "email" Jsont.string
+      |> opt "domain" Jsont.string
+      |> opt "myshopify_domain" Jsont.string
+      |> opt "plan_name" Jsont.string
+      |> opt "currency" Jsont.string
       |> finish
   end
 
@@ -599,16 +844,23 @@ module Webhook = struct
       | Deleted of int64
       | App_uninstalled of Shop.t
 
-    let deleted = Jsont.Object.map ~kind:"deleted" Fun.id |> Jsont.Object.mem "id" Jsont.int64 |> finish
+    let deleted =
+      Jsont.Object.map ~kind:"deleted" Fun.id
+      |> Jsont.Object.mem "id" Jsont.int64
+      |> finish
 
     let of_delivery d =
       let decode codec f = Some (Result.map f (payload codec d)) in
       match d.topic with
-      | "orders/create" | "orders/updated" | "orders/paid" | "orders/cancelled" | "orders/fulfilled" ->
+      | "orders/create" | "orders/updated" | "orders/paid" | "orders/cancelled"
+      | "orders/fulfilled" ->
           decode Order.jsont (fun o -> Order o)
-      | "products/create" | "products/update" -> decode Product.jsont (fun p -> Product p)
-      | "customers/create" | "customers/update" -> decode Customer.jsont (fun c -> Customer c)
-      | "orders/delete" | "products/delete" | "customers/delete" -> decode deleted (fun id -> Deleted id)
+      | "products/create" | "products/update" ->
+          decode Product.jsont (fun p -> Product p)
+      | "customers/create" | "customers/update" ->
+          decode Customer.jsont (fun c -> Customer c)
+      | "orders/delete" | "products/delete" | "customers/delete" ->
+          decode deleted (fun id -> Deleted id)
       | "app/uninstalled" -> decode Shop.jsont (fun s -> App_uninstalled s)
       | _ -> None
   end
@@ -618,18 +870,25 @@ module Graphql (Runner : Openapi_runner.RUNNER) = struct
   module G = Graphql_select_openapi.Make (Runner)
 
   let run = G.run
-  let query client ?base_url ?(path = path) ?compact ?operation_name q = G.query client ?base_url ~path ?compact ?operation_name q
+
+  let query client ?base_url ?(path = path) ?compact ?operation_name q =
+    G.query client ?base_url ~path ?compact ?operation_name q
 
   let mutation client ?base_url ?(path = path) ?compact ?operation_name m =
     G.mutation client ?base_url ~path ?compact ?operation_name m
 
-  let fold_connection client ?base_url ?(path = path) ?operation_name ?variables ?cursor ~query data ~connection f acc =
-    G.fold_connection client ?base_url ~path ?operation_name ?variables ?cursor ~query data ~connection f acc
+  let fold_connection client ?base_url ?(path = path) ?operation_name ?variables
+      ?cursor ~query data ~connection f acc =
+    G.fold_connection client ?base_url ~path ?operation_name ?variables ?cursor
+      ~query data ~connection f acc
 
-  let fold_pages client ?base_url ?(path = path) ?compact ?operation_name ?after query f acc =
-    G.fold_pages client ?base_url ~path ?compact ?operation_name ?after query f acc
+  let fold_pages client ?base_url ?(path = path) ?compact ?operation_name ?after
+      query f acc =
+    G.fold_pages client ?base_url ~path ?compact ?operation_name ?after query f
+      acc
 
-  let fold_next client ?base_url ?(path = path) ?compact ?operation_name page f acc =
+  let fold_next client ?base_url ?(path = path) ?compact ?operation_name page f
+      acc =
     G.fold_next client ?base_url ~path ?compact ?operation_name page f acc
 
   let drain client ?base_url ?(path = path) ?compact ?operation_name page =
@@ -637,13 +896,18 @@ module Graphql (Runner : Openapi_runner.RUNNER) = struct
 
   let cost = Graphql_select.Cost.shopify ()
 
-  let drain_all client ?base_url ?(path = path) ?compact ?operation_name ?batch ?(cost = cost) pages =
-    G.drain_all client ?base_url ~path ?compact ?operation_name ?batch ~cost pages
+  let drain_all client ?base_url ?(path = path) ?compact ?operation_name ?batch
+      ?(cost = cost) pages =
+    G.drain_all client ?base_url ~path ?compact ?operation_name ?batch ~cost
+      pages
 
-  let lookup client ?base_url ?(path = path) ?compact ?operation_name ?batch ?(cost = cost) nodes ids =
-    G.lookup client ?base_url ~path ?compact ?operation_name ?batch ~cost nodes ids
+  let lookup client ?base_url ?(path = path) ?compact ?operation_name ?batch
+      ?(cost = cost) nodes ids =
+    G.lookup client ?base_url ~path ?compact ?operation_name ?batch ~cost nodes
+      ids
 
-  let fetch client ?base_url ?(path = path) ?compact ?operation_name ?batch ?ids ?(cost = cost) t =
+  let fetch client ?base_url ?(path = path) ?compact ?operation_name ?batch ?ids
+      ?(cost = cost) t =
     G.fetch client ?base_url ~path ?compact ?operation_name ?batch ?ids ~cost t
 end
 
@@ -677,7 +941,14 @@ module Bulk = struct
     and+ (S.Types.Unsigned_int64 object_count) = S.Bulk_operation.object_count
     and+ u = S.Bulk_operation.url
     and+ partial = S.Bulk_operation.partial_data_url in
-    { id; status; error_code; object_count; url = url u; partial_data_url = url partial }
+    {
+      id;
+      status;
+      error_code;
+      object_count;
+      url = url u;
+      partial_data_url = url partial;
+    }
 
   let start query =
     let open Graphql_select.Selection in
@@ -686,7 +957,8 @@ module Bulk = struct
          (let+ op = S.Bulk_operation_run_query_payload.bulk_operation operation
           and+ errors =
             S.Bulk_operation_run_query_payload.user_errors
-              (let+ field = S.Bulk_operation_user_error.field and+ message = S.Bulk_operation_user_error.message in
+              (let+ field = S.Bulk_operation_user_error.field
+               and+ message = S.Bulk_operation_user_error.message in
                (field, message))
           in
           (op, errors)))
@@ -700,10 +972,13 @@ module Bulk = struct
   let run_mutation ?client_identifier ~mutation staged_upload_path =
     let open Graphql_select.Selection in
     Graphql_select_openapi.Mutation.op ~path
-      (S.Mutation.bulk_operation_run_mutation ~mutation ~staged_upload_path ?client_identifier
-         (let+ op = S.Bulk_operation_run_mutation_payload.bulk_operation operation
+      (S.Mutation.bulk_operation_run_mutation ~mutation ~staged_upload_path
+         ?client_identifier
+         (let+ op =
+            S.Bulk_operation_run_mutation_payload.bulk_operation operation
           and+ errors =
-            user_errors S.Bulk_operation_run_mutation_payload.user_errors S.Bulk_mutation_user_error.field
+            user_errors S.Bulk_operation_run_mutation_payload.user_errors
+              S.Bulk_mutation_user_error.field
               S.Bulk_mutation_user_error.message
           in
           (op, errors)))
@@ -714,7 +989,8 @@ module Bulk = struct
       let+ url = S.Staged_media_upload_target.url
       and+ parameters =
         S.Staged_media_upload_target.parameters
-          (let+ name = S.Staged_upload_parameter.name and+ value = S.Staged_upload_parameter.value in
+          (let+ name = S.Staged_upload_parameter.name
+           and+ value = S.Staged_upload_parameter.value in
            (name, value))
       in
       (Option.map (fun (S.Types.Url u) -> u) url, parameters)
@@ -723,11 +999,14 @@ module Bulk = struct
       (S.Mutation.staged_uploads_create
          ~input:
            [
-             S.Staged_upload_input.make ~resource:`BULK_MUTATION_VARIABLES ~filename ~mime_type:"text/jsonl"
-               ~http_method:`POST ();
+             S.Staged_upload_input.make ~resource:`BULK_MUTATION_VARIABLES
+               ~filename ~mime_type:"text/jsonl" ~http_method:`POST ();
            ]
          (let+ targets = S.Staged_uploads_create_payload.staged_targets target
-          and+ errors = user_errors S.Staged_uploads_create_payload.user_errors S.User_error.field S.User_error.message in
+          and+ errors =
+            user_errors S.Staged_uploads_create_payload.user_errors
+              S.User_error.field S.User_error.message
+          in
           (targets, errors)))
 
   let staged r =
@@ -737,7 +1016,8 @@ module Bulk = struct
     | Ok (Some (_, (_ :: _ as errors))) -> Error (`User_errors errors)
     | Ok (Some (targets, [])) -> (
         match Option.value targets ~default:[] with
-        | [ (Some url, parameters) ] when List.mem_assoc "key" parameters -> Ok { url; parameters }
+        | [ (Some url, parameters) ] when List.mem_assoc "key" parameters ->
+            Ok { url; parameters }
         | _ -> Error `No_upload_target)
 
   let staged_upload_path t = List.assoc "key" t.parameters
@@ -756,9 +1036,14 @@ module Bulk = struct
   let upload t data =
     let parts =
       List.map (fun (n, v) -> Openapi_runtime.Multipart.text n v) t.parameters
-      @ [ ("file", Openapi_runtime.Multipart.file ~filename:"bulk_op_vars.jsonl" ~content_type:"text/jsonl" data) ]
+      @ [
+          ( "file",
+            Openapi_runtime.Multipart.file ~filename:"bulk_op_vars.jsonl"
+              ~content_type:"text/jsonl" data );
+        ]
     in
-    Openapi_runtime.make ~meth:`POST ~base_url:t.url ~path:"" ~body:(Openapi_runtime.Multipart_body parts)
+    Openapi_runtime.make ~meth:`POST ~base_url:t.url ~path:""
+      ~body:(Openapi_runtime.Multipart_body parts)
       ~response:Openapi_runtime.Text ()
 
   let started = function
@@ -767,9 +1052,11 @@ module Bulk = struct
     | Ok (Some (None, [])) | Ok None -> Error `Not_found
     | Error e -> Error (e :> failure)
 
-  let status id = Graphql_select_openapi.Query.op ~path (S.Query.bulk_operation ~id operation)
+  let status id =
+    Graphql_select_openapi.Query.op ~path (S.Query.bulk_operation ~id operation)
 
-  let finished (r : (operation option, Graphql_select.Error.t) result) : (operation, failure) result option =
+  let finished (r : (operation option, Graphql_select.Error.t) result) :
+      (operation, failure) result option =
     match r with
     | Error e -> Some (Error (e :> failure))
     | Ok None -> Some (Error `Not_found)
@@ -777,22 +1064,32 @@ module Bulk = struct
         match op.status with
         | `COMPLETED -> Some (Ok op)
         | `CREATED | `RUNNING | `CANCELING -> None
-        | `CANCELED | `EXPIRED | `FAILED | `Unknown _ -> Some (Error (`Bulk_failed op)))
+        | `CANCELED | `EXPIRED | `FAILED | `Unknown _ ->
+            Some (Error (`Bulk_failed op)))
 
-  let download url = Openapi_runtime.make ~meth:`GET ~base_url:url ~path:"" ~response:Openapi_runtime.Text ()
+  let download url =
+    Openapi_runtime.make ~meth:`GET ~base_url:url ~path:""
+      ~response:Openapi_runtime.Text ()
+
   let max_line = 16 * 1024 * 1024
   let lines codec = Openapi_runner.Stream.json_lines ~max_size:max_line codec
 
   let pp_failure ppf : failure -> unit = function
-    | #Graphql_select_openapi.failure as f -> Graphql_select_openapi.pp_failure ppf f
+    | #Graphql_select_openapi.failure as f ->
+        Graphql_select_openapi.pp_failure ppf f
     | `User_errors l ->
         Format.fprintf ppf "the bulk operation was refused: %s"
           (String.concat "; "
              (List.map
-                (fun (field, m) -> match field with Some (_ :: _ as f) -> String.concat "." f ^ ": " ^ m | _ -> m)
+                (fun (field, m) ->
+                  match field with
+                  | Some (_ :: _ as f) -> String.concat "." f ^ ": " ^ m
+                  | _ -> m)
                 l))
     | `Not_found -> Format.fprintf ppf "no such bulk operation"
-    | `No_upload_target -> Format.fprintf ppf "Shopify gave no target for the bulk mutation's variables"
+    | `No_upload_target ->
+        Format.fprintf ppf
+          "Shopify gave no target for the bulk mutation's variables"
     | `Bulk_failed op ->
         Format.fprintf ppf "the bulk operation %s"
           (match op.status with
@@ -800,6 +1097,9 @@ module Bulk = struct
           | `EXPIRED -> "expired"
           | `FAILED -> (
               "failed"
-              ^ match op.error_code with Some c -> " (" ^ S.Bulk_operation_error_code.to_string c ^ ")" | None -> "")
+              ^
+              match op.error_code with
+              | Some c -> " (" ^ S.Bulk_operation_error_code.to_string c ^ ")"
+              | None -> "")
           | s -> "ended as " ^ S.Bulk_operation_status.to_string s)
 end

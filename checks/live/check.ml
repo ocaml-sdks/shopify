@@ -16,7 +16,9 @@ let fail what e =
   Format.eprintf "%s: %a@." what Shopify_api.Bulk.pp_failure e;
   exit 1
 
-let get what = function Ok v -> v | Error e -> fail what (e :> Shopify_api.Bulk.failure)
+let get what = function
+  | Ok v -> v
+  | Error e -> fail what (e :> Shopify_api.Bulk.failure)
 
 let client () =
   (match Sys.getenv_opt "SHOPIFY_CLIENT_ID" with
@@ -26,23 +28,55 @@ let client () =
 
 let main () =
   let client = client () in
-  let* currency = Lwt.map (get "shop") (Shopify_lwt.Graphql.query client (S.Query.shop S.Shop.currency_code)) in
-  Printf.printf "shop: currency %s, API version %s\n" (S.Currency_code.to_string currency) Shopify_api.version;
-  let* count = Lwt.map (get "productsCount") (Shopify_lwt.Graphql.query client (S.Query.products_count S.Count.count)) in
+  let* currency =
+    Lwt.map (get "shop")
+      (Shopify_lwt.Graphql.query client (S.Query.shop S.Shop.currency_code))
+  in
+  Printf.printf "shop: currency %s, API version %s\n"
+    (S.Currency_code.to_string currency)
+    Shopify_api.version;
+  let* count =
+    Lwt.map (get "productsCount")
+      (Shopify_lwt.Graphql.query client (S.Query.products_count S.Count.count))
+  in
   let count = Option.value count ~default:(-1) in
   Printf.printf "products: %d\n" count;
-  let* first = Lwt.map (get "products") (Shopify_lwt.Graphql.query client (S.Query.products_paged ~first:3 S.Product.id)) in
-  let* ids = Lwt.map (get "products, the next pages") (Shopify_lwt.Graphql.drain client first) in
+  let* first =
+    Lwt.map (get "products")
+      (Shopify_lwt.Graphql.query client
+         (S.Query.products_paged ~first:3 S.Product.id))
+  in
+  let* ids =
+    Lwt.map
+      (get "products, the next pages")
+      (Shopify_lwt.Graphql.drain client first)
+  in
   Printf.printf "products, 3 a page: %d, %s\n" (List.length ids)
-    (if List.length ids = count then "as many as the count" else "not the count?!");
-  let distinct = List.sort_uniq compare (List.map Graphql_select.Id.to_string ids) in
-  if List.length distinct <> List.length ids then print_endline "  some repeated?!";
+    (if List.length ids = count then "as many as the count"
+     else "not the count?!");
+  let distinct =
+    List.sort_uniq compare (List.map Graphql_select.Id.to_string ids)
+  in
+  if List.length distinct <> List.length ids then
+    print_endline "  some repeated?!";
   (* The same products by their IDs, 2 to a request when there are a few,
      so that the chunks are seen. *)
-  let* found = Shopify_lwt.Graphql.lookup client ~batch:(max 2 (List.length ids / 3)) (S.Product.lookup S.Product.id) ids in
-  let found = List.filter_map (function Ok (Some id) -> Some id | Ok None | Error _ -> None) found in
+  let* found =
+    Shopify_lwt.Graphql.lookup client
+      ~batch:(max 2 (List.length ids / 3))
+      (S.Product.lookup S.Product.id)
+      ids
+  in
+  let found =
+    List.filter_map
+      (function Ok (Some id) -> Some id | Ok None | Error _ -> None)
+      found
+  in
   Printf.printf "products by their IDs: %d, %s\n" (List.length found)
-    (if List.map Graphql_select.Id.to_string found = List.map Graphql_select.Id.to_string ids then "the same, in order"
+    (if
+       List.map Graphql_select.Id.to_string found
+       = List.map Graphql_select.Id.to_string ids
+     then "the same, in order"
      else "not the same?!");
   (* The first product again, by its handle: ProductIdentifierInput is a
      @oneOf input object, which takes the handle alone. *)
@@ -51,31 +85,44 @@ let main () =
     | [] -> Lwt.return_unit
     | first :: _ ->
         let* handle =
-          Lwt.map (get "the first product's handle")
-            (Shopify_lwt.Graphql.query client (S.Query.node ~id:first (S.Node.on_product S.Product.handle)))
+          Lwt.map
+            (get "the first product's handle")
+            (Shopify_lwt.Graphql.query client
+               (S.Query.node ~id:first (S.Node.on_product S.Product.handle)))
         in
         let* by_handle =
           match Option.join handle with
           | None -> Lwt.return None
           | Some h ->
-              Lwt.map (get "a product by its handle")
+              Lwt.map
+                (get "a product by its handle")
                 (Shopify_lwt.Graphql.query client
-                   (S.Query.product_by_identifier ~identifier:(S.Product_identifier_input.handle h) S.Product.id))
+                   (S.Query.product_by_identifier
+                      ~identifier:(S.Product_identifier_input.handle h)
+                      S.Product.id))
         in
         Printf.printf "the first product by its handle: %s\n"
           (match by_handle with
-          | Some id when Graphql_select.Id.to_string id = Graphql_select.Id.to_string first -> "the same"
+          | Some id
+            when Graphql_select.Id.to_string id
+                 = Graphql_select.Id.to_string first ->
+              "the same"
           | Some _ -> "another?!"
           | None -> "not found?!");
         Lwt.return_unit
   in
   let* r =
-    Shopify_lwt.bulk_query client "{ products { edges { node { id variants { edges { node { id } } } } } } }" Jsont.json
+    Shopify_lwt.bulk_query client
+      "{ products { edges { node { id variants { edges { node { id } } } } } } \
+       }"
+      Jsont.json
       (fun n _ -> Lwt.return (n + 1))
       0
   in
   (match r with
-  | Ok n -> Printf.printf "bulk query of the products and their variants: %d lines\n" n
+  | Ok n ->
+      Printf.printf "bulk query of the products and their variants: %d lines\n"
+        n
   | Error e -> fail "bulk query" e);
   Lwt.return_unit
 

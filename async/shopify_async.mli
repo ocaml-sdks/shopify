@@ -10,10 +10,10 @@
 
 include Openapi_async.S
 
+module Graphql : module type of Shopify_api.Graphql (Runner)
 (** Typed queries and mutations, built with graphql-select and the modules
     of [shopify-api.graphql] ([Shopify_graphql]), sent to the shop's
     GraphQL endpoint: [Graphql.query client q]. *)
-module Graphql : module type of Shopify_api.Graphql (Runner)
 
 (** The Storefront API ({{!Shopify_api.Storefront}[Shopify_api.Storefront]}):
     the same runner, made for its settings
@@ -25,11 +25,11 @@ module Graphql : module type of Shopify_api.Graphql (Runner)
     token. *)
 module Storefront : sig
   include Openapi_async.S
-
   module Graphql : module type of Shopify_api.Graphql (Runner)
 end
 
-val app_credentials : ?margin:float -> Client.t -> Openapi_oauth2.client -> Client.credentials
+val app_credentials :
+  ?margin:float -> Client.t -> Openapi_oauth2.client -> Client.credentials
 (** [app_credentials http app] is a credentials provider ([Client.make
     ~credentials]) that sends the tokens of [app], made with
     {{!Shopify_api.app}[Shopify_api.app]}. It asks for the first token when a request
@@ -50,7 +50,8 @@ val from_env :
   ?user_agent:string ->
   ?cache:Openapi_runner.Cache.t ->
   ?headers:(string * string) list ->
-  unit -> Client.t
+  unit ->
+  Client.t
 (** [from_env ()] is a client whose settings come from environment variables.
     When [SHOPIFY_CLIENT_ID] and [SHOPIFY_CLIENT_SECRET] are set, it sends
     the tokens of that app ({!app_credentials}, with [margin]) to the shop
