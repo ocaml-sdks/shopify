@@ -406,8 +406,17 @@ The Storefront API has no bucket of points, but a query without a token
 may cost 1,000 points at most, counted as the Admin API counts them, or
 fails with `MAX_COMPLEXITY_EXCEEDED`. Shopify throttles automated
 traffic only, and a throttled query is sent again after a second, twice
-as long at each attempt. The `@inContext` directive, which asks for the
-prices of a country or the text of a language, is not supported yet.
+as long at each attempt.
+
+`F.Query.in_context` asks for the prices of a country, or the text of a
+language, for the whole query, and for the queries of its next pages
+too:
+
+```ocaml
+let in_japan client =
+  Shopify_lwt.Storefront.Graphql.query client
+    (F.Query.in_context ~country:`JP ~language:`JA (F.Query.products_paged ~first:10 F.Product.title))
+```
 
 ### API versions
 

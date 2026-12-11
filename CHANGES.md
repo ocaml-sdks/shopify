@@ -21,7 +21,8 @@ The first version.
   none, read from `SHOPIFY_STOREFRONT_PRIVATE_TOKEN` or
   `SHOPIFY_STOREFRONT_TOKEN`, never the Admin API's, and the buyer's IP
   address (`query_op ~buyer_ip`). Each runner has a `Storefront` module,
-  with its client and its typed queries.
+  with its client and its typed queries. `Query.in_context` asks for the
+  prices of a country, or the text of a language, on every page.
 - `shopify-api-lwt`, `shopify-api-eio` and `shopify-api-async`: the
   runners, with typed queries and mutations sent to the shop's endpoint
   (`Graphql`), pages followed (`drain`, and `drain_all` for many

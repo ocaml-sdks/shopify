@@ -17,6 +17,7 @@ an app with a wrong secret             request failed: HTTP 400, code invalid_re
 an app, from the environment           Test shop, EUR, tokens: 1
 storefront                             Test storefront, no token
 storefront products, every page        Red shirt, Blue shirt, Green hat
+storefront products, in France         Red shirt (FR), Blue shirt (FR), Green hat (FR)
 storefront, a public token             Test storefront, public token
 storefront, a private token            Test storefront, private token, buyer 203.0.113.7
 storefront, a buyer's client           Test storefront, private token, buyer 198.51.100.4

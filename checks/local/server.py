@@ -51,7 +51,9 @@ token came, the public token public-test or the private one private-test
 address, if any.
 
   shop                  a shop
-  products              three products, in pages of two
+  products              three products, in pages of two; with
+                        @inContext(country: $country), the country after
+                        each title
   operation sf_throttled_*
                         THROTTLED once, in a 200 with no cost, as
                         Shopify's documentation shows it; then a shop
@@ -234,7 +236,9 @@ class Handler(BaseHTTPRequestHandler):
             first = int(variables.get("first", 50))
             page = PRODUCTS[start:start + first]
             end = start + len(page)
-            return self.send(200, {"data": {"products": {"nodes": [{"title": t} for t in page],
+            # @inContext(country: $country): the titles say which country.
+            where = " (%s)" % variables["country"] if "@inContext" in query and "country" in variables else ""
+            return self.send(200, {"data": {"products": {"nodes": [{"title": t + where} for t in page],
                                    "pageInfo": {"hasNextPage": end < len(PRODUCTS), "endCursor": str(end)}}}})
         if "shop" in query:
             who = "private token" if private else "public token" if public else "no token"

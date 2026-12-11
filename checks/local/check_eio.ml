@@ -56,6 +56,8 @@ let () =
   line "storefront" (show Fun.id (SF.Graphql.query client storefront_shop));
   let r = match SF.Graphql.query client storefront_products with Ok page -> SF.Graphql.drain client page | Error e -> Error e in
   line "storefront products, every page" (show (String.concat ", ") r);
+  let r = match SF.Graphql.query client storefront_products_fr with Ok page -> SF.Graphql.drain client page | Error e -> Error e in
+  line "storefront products, in France" (show (String.concat ", ") r);
   line "storefront, a public token" (show Fun.id (SF.Graphql.query (SF.Client.make public_token conn) storefront_shop));
   let r =
     SF.Graphql.run (SF.Client.make private_token conn)

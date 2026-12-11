@@ -792,3 +792,29 @@ let url_redirects_paged ?first ?after ?reverse ?query
     (fun after ->
       url_redirects ?first ?after ?reverse ?query (Connection.page sel))
     after
+
+(** [in_context q] is [q] with the directive [@inContext] on its operation.
+
+Contextualizes data based on the additional information provided by the directive. For example, you can use the [@inContext(country: CA)] directive to {{:https://shopify.dev/custom-storefronts/internationalization/international-pricing} query a product's price} in a storefront within the context of Canada.
+
+{ul
+ {- [channel_id]: The channel ID used for context. Overrides the channel from API credentials.}
+ {- [country]: The country code for context. For example, [CA].}
+ {- [language]: The language code for context. For example, [EN].}
+ {- [preferred_location_id]: The identifier of the customer's preferred location.}
+ {- [buyer]: The buyer's identity.}
+ {- [visitor_consent]: The visitor's consent preferences for data processing purposes.}} *)
+let in_context ?channel_id ?country ?language ?preferred_location_id ?buyer
+    ?visitor_consent (q : 'a t) : 'a t =
+  Field.directive "inContext"
+    [
+      Field.opt "channelId" "ID" Id.jsont channel_id;
+      Field.opt "country" "CountryCode" Country_code.jsont country;
+      Field.opt "language" "LanguageCode" Language_code.jsont language;
+      Field.opt "preferredLocationId" "ID" Id.jsont preferred_location_id;
+      Field.opt "buyer" "BuyerInput" Input.jsont
+        (buyer : Types.buyer_input option);
+      Field.opt "visitorConsent" "VisitorConsent" Input.jsont
+        (visitor_consent : Types.visitor_consent option);
+    ]
+    q

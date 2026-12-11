@@ -6,12 +6,11 @@
   trimmed from its sample payloads for 2026-10. `Webhook.Event` reads
   orders, products, customers and `app/uninstalled`; other topics
   (fulfillments, inventory, refunds, ...) need a codec of one's own.
-- The Storefront API: its `@inContext` directive, which asks for the
-  prices of a country or the text of a language, needs graphql-select to
-  put a directive on an operation, and to keep it on the queries of the
-  next pages. `checks/live/storefront.exe` ran against a development
+- The Storefront API: `checks/live/storefront.exe` ran against a development
   store on 2026-12-11: refused without a token, since its online store
   has a password; with a private token of the Headless channel, the
-  shop's currency and every page of its products. Not checked with a
-  public token, nor with the buyer's IP address.
+  shop's currency and every page of its products. With a market for the
+  United States, `@inContext(country: US)` gave prices in dollars, and
+  Japan, without a market, the shop's euros. Not checked with a public
+  token, nor with the buyer's IP address.
 - Release 0.1.0, after openapi-gen's and graphql-gen's.

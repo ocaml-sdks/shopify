@@ -11,6 +11,7 @@ module F = Shopify_storefront
 
 let storefront_shop = F.Query.shop F.Shop.name
 let storefront_products = F.Query.products_paged ~first:2 F.Product.title
+let storefront_products_fr = F.Query.in_context ~country:`FR storefront_products
 let public_token = Openapi_runner.Headers (Shopify_api.Storefront.token_headers (Public "public-test"))
 let private_token = Openapi_runner.Headers (Shopify_api.Storefront.token_headers (Private "private-test"))
 let buyer = Shopify_api.Storefront.buyer_ip_header

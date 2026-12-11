@@ -75,6 +75,9 @@ let main () =
   SF.Graphql.query client storefront_products >>= fun r ->
   (match r with Ok page -> SF.Graphql.drain client page | Error e -> return (Error e)) >>= fun r ->
   line "storefront products, every page" (show (String.concat ", ") r);
+  SF.Graphql.query client storefront_products_fr >>= fun r ->
+  (match r with Ok page -> SF.Graphql.drain client page | Error e -> return (Error e)) >>= fun r ->
+  line "storefront products, in France" (show (String.concat ", ") r);
   SF.Graphql.query (SF.Client.make public_token) storefront_shop >>= fun r ->
   line "storefront, a public token" (show Fun.id r);
   SF.Graphql.run (SF.Client.make private_token) (Shopify_api.Storefront.query_op ~buyer_ip:"203.0.113.7" storefront_shop)

@@ -76,6 +76,9 @@ let () =
      let* r = SF.Graphql.query client storefront_products in
      let* r = match r with Ok page -> SF.Graphql.drain client page | Error e -> Lwt.return (Error e) in
      line "storefront products, every page" (show (String.concat ", ") r);
+     let* r = SF.Graphql.query client storefront_products_fr in
+     let* r = match r with Ok page -> SF.Graphql.drain client page | Error e -> Lwt.return (Error e) in
+     line "storefront products, in France" (show (String.concat ", ") r);
      let* r = SF.Graphql.query (SF.Client.make public_token) storefront_shop in
      line "storefront, a public token" (show Fun.id r);
      let* r =
