@@ -640,6 +640,9 @@ module Graphql (Runner : Openapi_runner.RUNNER) = struct
 
   let lookup client ?base_url ?(path = path) ?compact ?operation_name ?batch nodes ids =
     G.lookup client ?base_url ~path ?compact ?operation_name ?batch nodes ids
+
+  let fetch client ?base_url ?(path = path) ?compact ?operation_name ?batch ?ids t =
+    G.fetch client ?base_url ~path ?compact ?operation_name ?batch ?ids t
 end
 
 module Bulk = struct

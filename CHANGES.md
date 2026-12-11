@@ -32,7 +32,8 @@ The first version.
   (`Graphql`), pages followed (`drain`, and `drain_all` for many
   connections, with their next pages in one request), objects by their
   IDs (`Graphql.lookup`, with a type module's `lookup`, such as
-  `Product.lookup`), and `bulk_query`, which starts a bulk
+  `Product.lookup`), queries that depend on each other's results in
+  rounds (`Graphql.fetch`), and `bulk_query`, which starts a bulk
   query, waits for it and reads its results as they come, without
   credentials.
 - An app's tokens, from its client ID and secret: `Shopify_api.app` and

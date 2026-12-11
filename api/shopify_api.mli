@@ -572,6 +572,22 @@ module Graphql (Runner : Openapi_runner.RUNNER) : sig
       module, such as [Product.lookup Product.title], and [chunk] up to
       [batch] of the IDs, 100 by default. A request that costs more than
       Shopify allows is split in two and sent again. *)
+
+  val fetch :
+    Runner.client ->
+    ?base_url:string ->
+    ?path:string ->
+    ?compact:bool ->
+    ?operation_name:string ->
+    ?batch:int ->
+    ?ids:int ->
+    'a Graphql_select_openapi.Fetch.t ->
+    ('a, Graphql_select_openapi.failure) result Runner.Io.t
+  (** [fetch client t] runs [t], queries that depend on each other's
+      results, a round at a time: the queries of a round, [batch] to a
+      request, 10 by default, and its lookups by ID, [ids] to a [nodes]
+      field, 100 by default. A request that costs more than Shopify allows
+      is split in two and sent again. *)
 end
 
 (** The parts of a bulk query, which each runner's [bulk_query] puts

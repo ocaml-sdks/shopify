@@ -175,6 +175,31 @@ let all_titles client =
 
 For many objects, a bulk query is better: see below.
 
+### Queries that depend on others
+
+`Graphql.fetch` runs queries in rounds. Those of a round go out
+together, ten to a request, each with its own result, and a query that
+needs the result of another waits for the next round (`let*`). Here, the
+products named by a list of handles, in one round: a request for every
+ten handles.
+
+```ocaml
+let by_handles client handles =
+  Shopify_lwt.Graphql.fetch client
+    Graphql_select_openapi.Fetch.(
+      map_p
+        (fun handle ->
+          fetch
+            (S.Query.product_by_identifier
+               ~identifier:(S.Product_identifier_input.handle handle)
+               S.Product.title))
+        handles)
+```
+
+`Fetch.fetch_node`, with a type's `lookup` such as
+`S.Product.lookup S.Product.title`, gets an object by its ID: the
+lookups of a round ask for their IDs together, in one `nodes` field.
+
 ### Mutations
 
 A mutation changes something, such as creating a product. Its input is
