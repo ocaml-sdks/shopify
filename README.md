@@ -394,7 +394,7 @@ The checks:
   a bulk mutation and requests with an app's tokens through the three
   runners to a local stand-in for a shop, with no shop and no network.
 - `checks/live/check.exe` reads a shop: its currency, its products page
-  by page, and a bulk query of its products. It changes no data, but
+  by page and by their IDs, and a bulk query of its products. It changes no data, but
   starts one bulk operation in the shop. It needs `SHOPIFY_SHOP`, and
   `SHOPIFY_CLIENT_ID` and `SHOPIFY_CLIENT_SECRET`, or
   `SHOPIFY_ACCESS_TOKEN`, with the scope `read_products`, and an app
