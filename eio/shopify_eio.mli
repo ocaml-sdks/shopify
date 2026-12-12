@@ -63,7 +63,6 @@ val from_env :
     ({{!Shopify_api.base_url_from_env}[Shopify_api.base_url_from_env]}). *)
 
 val bulk_query :
-  ?timeout:float ->
   ?deadline:float ->
   ?backoff:Openapi_runner.Poll.backoff ->
   Client.t ->
@@ -80,14 +79,13 @@ val bulk_query :
     It starts the operation, polls it with [poll] and [backoff] until it
     is done, then reads its results as they come, without credentials.
     [deadline], in seconds, limits the wait for the operation, and then
-    again the reading of its results. [timeout] is the longest wait for
-    the next piece of the results.
+    again the reading of its results. The client's timeout is the longest
+    wait for the next piece of the results.
 
     It gives [Error] if the query is refused ([`User_errors]), if the
     operation fails ([`Bulk_failed]), or if a request fails. *)
 
 val bulk_mutation :
-  ?timeout:float ->
   ?deadline:float ->
   ?backoff:Openapi_runner.Poll.backoff ->
   ?client_identifier:string ->
