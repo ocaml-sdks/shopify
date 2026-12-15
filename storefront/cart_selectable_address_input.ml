@@ -10,6 +10,8 @@ type t = Types.cart_selectable_address_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make ~address () |> clear_selected]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [address]: Exactly one kind of delivery address.}
  {- [selected]: Sets exactly one address as pre-selected for the buyer.}
@@ -26,11 +28,11 @@ let make ~(address : Types.cart_address_input) ?selected ?one_time_use
         validation_strategy;
     ]
 
-(** [clear_selected t] is [t] with [selected] set to [null]. *)
+(** [clear_selected t] is [t] with the field [selected] set to [null], whatever [make] gave it. This is not the same as leaving [~selected] out of [make]: see {!make}. *)
 let clear_selected (t : t) : t = Input.clear "selected" t
 
-(** [clear_one_time_use t] is [t] with [oneTimeUse] set to [null]. *)
+(** [clear_one_time_use t] is [t] with the field [oneTimeUse] set to [null], whatever [make] gave it. This is not the same as leaving [~one_time_use] out of [make]: see {!make}. *)
 let clear_one_time_use (t : t) : t = Input.clear "oneTimeUse" t
 
-(** [clear_validation_strategy t] is [t] with [validationStrategy] set to [null]. *)
+(** [clear_validation_strategy t] is [t] with the field [validationStrategy] set to [null], whatever [make] gave it. This is not the same as leaving [~validation_strategy] out of [make]: see {!make}. *)
 let clear_validation_strategy (t : t) : t = Input.clear "validationStrategy" t

@@ -8,6 +8,8 @@ type t = Types.staged_upload_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make ~resource ~filename ~mime_type () |> clear_http_method]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [resource]: The file's intended Shopify resource type.}
  {- [filename]: The file's name and extension.}
@@ -25,8 +27,8 @@ let make ~resource ~filename ~mime_type ?http_method ?file_size () : t =
       Input.opt "fileSize" Unsigned_int64.jsont file_size;
     ]
 
-(** [clear_http_method t] is [t] with [httpMethod] set to [null]. *)
+(** [clear_http_method t] is [t] with the field [httpMethod] set to [null], whatever [make] gave it. This is not the same as leaving [~http_method] out of [make]: see {!make}. *)
 let clear_http_method (t : t) : t = Input.clear "httpMethod" t
 
-(** [clear_file_size t] is [t] with [fileSize] set to [null]. *)
+(** [clear_file_size t] is [t] with the field [fileSize] set to [null], whatever [make] gave it. This is not the same as leaving [~file_size] out of [make]: see {!make}. *)
 let clear_file_size (t : t) : t = Input.clear "fileSize" t

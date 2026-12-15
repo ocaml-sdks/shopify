@@ -8,6 +8,8 @@ type t = Types.shop_pay_payment_request_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make ~total ~subtotal ~locale ~presentment_currency () |> clear_discount_codes]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [discount_codes]: The discount codes for the payment request.
 
@@ -58,27 +60,27 @@ let make ?discount_codes ?line_items ?shipping_lines
       Input.opt "paymentMethod" Jsont.string payment_method;
     ]
 
-(** [clear_discount_codes t] is [t] with [discountCodes] set to [null]. *)
+(** [clear_discount_codes t] is [t] with the field [discountCodes] set to [null], whatever [make] gave it. This is not the same as leaving [~discount_codes] out of [make]: see {!make}. *)
 let clear_discount_codes (t : t) : t = Input.clear "discountCodes" t
 
-(** [clear_line_items t] is [t] with [lineItems] set to [null]. *)
+(** [clear_line_items t] is [t] with the field [lineItems] set to [null], whatever [make] gave it. This is not the same as leaving [~line_items] out of [make]: see {!make}. *)
 let clear_line_items (t : t) : t = Input.clear "lineItems" t
 
-(** [clear_shipping_lines t] is [t] with [shippingLines] set to [null]. *)
+(** [clear_shipping_lines t] is [t] with the field [shippingLines] set to [null], whatever [make] gave it. This is not the same as leaving [~shipping_lines] out of [make]: see {!make}. *)
 let clear_shipping_lines (t : t) : t = Input.clear "shippingLines" t
 
-(** [clear_discounts t] is [t] with [discounts] set to [null]. *)
+(** [clear_discounts t] is [t] with the field [discounts] set to [null], whatever [make] gave it. This is not the same as leaving [~discounts] out of [make]: see {!make}. *)
 let clear_discounts (t : t) : t = Input.clear "discounts" t
 
-(** [clear_total_shipping_price t] is [t] with [totalShippingPrice] set to [null]. *)
+(** [clear_total_shipping_price t] is [t] with the field [totalShippingPrice] set to [null], whatever [make] gave it. This is not the same as leaving [~total_shipping_price] out of [make]: see {!make}. *)
 let clear_total_shipping_price (t : t) : t = Input.clear "totalShippingPrice" t
 
-(** [clear_total_tax t] is [t] with [totalTax] set to [null]. *)
+(** [clear_total_tax t] is [t] with the field [totalTax] set to [null], whatever [make] gave it. This is not the same as leaving [~total_tax] out of [make]: see {!make}. *)
 let clear_total_tax (t : t) : t = Input.clear "totalTax" t
 
-(** [clear_selected_delivery_method_type t] is [t] with [selectedDeliveryMethodType] set to [null]. *)
+(** [clear_selected_delivery_method_type t] is [t] with the field [selectedDeliveryMethodType] set to [null], whatever [make] gave it. This is not the same as leaving [~selected_delivery_method_type] out of [make]: see {!make}. *)
 let clear_selected_delivery_method_type (t : t) : t =
   Input.clear "selectedDeliveryMethodType" t
 
-(** [clear_payment_method t] is [t] with [paymentMethod] set to [null]. *)
+(** [clear_payment_method t] is [t] with the field [paymentMethod] set to [null], whatever [make] gave it. This is not the same as leaving [~payment_method] out of [make]: see {!make}. *)
 let clear_payment_method (t : t) : t = Input.clear "paymentMethod" t

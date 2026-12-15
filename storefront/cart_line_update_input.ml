@@ -10,6 +10,8 @@ type t = Types.cart_line_update_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make () |> clear_id]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [id]: The ID of the merchandise line. Mutually exclusive with [viewKey].}
  {- [view_key]: The [view_key] of the merchandise line, as exposed in Liquid via the cart line [view_key] filter. Mutually exclusive with [id].}
@@ -32,20 +34,20 @@ let make ?id ?view_key ?quantity ?merchandise_id ?attributes ?selling_plan_id ()
       Input.opt "sellingPlanId" Id.jsont selling_plan_id;
     ]
 
-(** [clear_id t] is [t] with [id] set to [null]. *)
+(** [clear_id t] is [t] with the field [id] set to [null], whatever [make] gave it. This is not the same as leaving [~id] out of [make]: see {!make}. *)
 let clear_id (t : t) : t = Input.clear "id" t
 
-(** [clear_view_key t] is [t] with [viewKey] set to [null]. *)
+(** [clear_view_key t] is [t] with the field [viewKey] set to [null], whatever [make] gave it. This is not the same as leaving [~view_key] out of [make]: see {!make}. *)
 let clear_view_key (t : t) : t = Input.clear "viewKey" t
 
-(** [clear_quantity t] is [t] with [quantity] set to [null]. *)
+(** [clear_quantity t] is [t] with the field [quantity] set to [null], whatever [make] gave it. This is not the same as leaving [~quantity] out of [make]: see {!make}. *)
 let clear_quantity (t : t) : t = Input.clear "quantity" t
 
-(** [clear_merchandise_id t] is [t] with [merchandiseId] set to [null]. *)
+(** [clear_merchandise_id t] is [t] with the field [merchandiseId] set to [null], whatever [make] gave it. This is not the same as leaving [~merchandise_id] out of [make]: see {!make}. *)
 let clear_merchandise_id (t : t) : t = Input.clear "merchandiseId" t
 
-(** [clear_attributes t] is [t] with [attributes] set to [null]. *)
+(** [clear_attributes t] is [t] with the field [attributes] set to [null], whatever [make] gave it. This is not the same as leaving [~attributes] out of [make]: see {!make}. *)
 let clear_attributes (t : t) : t = Input.clear "attributes" t
 
-(** [clear_selling_plan_id t] is [t] with [sellingPlanId] set to [null]. *)
+(** [clear_selling_plan_id t] is [t] with the field [sellingPlanId] set to [null], whatever [make] gave it. This is not the same as leaving [~selling_plan_id] out of [make]: see {!make}. *)
 let clear_selling_plan_id (t : t) : t = Input.clear "sellingPlanId" t

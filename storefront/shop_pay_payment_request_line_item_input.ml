@@ -8,6 +8,8 @@ type t = Types.shop_pay_payment_request_line_item_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make ~quantity () |> clear_label]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [label]: The label of the line item.}
  {- [quantity]: The quantity of the line item.}
@@ -51,32 +53,32 @@ let make ?label ~quantity ?sku ?requires_shipping ?image ?original_line_price
           : Types.shop_pay_payment_request_discount_input list option);
     ]
 
-(** [clear_label t] is [t] with [label] set to [null]. *)
+(** [clear_label t] is [t] with the field [label] set to [null], whatever [make] gave it. This is not the same as leaving [~label] out of [make]: see {!make}. *)
 let clear_label (t : t) : t = Input.clear "label" t
 
-(** [clear_sku t] is [t] with [sku] set to [null]. *)
+(** [clear_sku t] is [t] with the field [sku] set to [null], whatever [make] gave it. This is not the same as leaving [~sku] out of [make]: see {!make}. *)
 let clear_sku (t : t) : t = Input.clear "sku" t
 
-(** [clear_requires_shipping t] is [t] with [requiresShipping] set to [null]. *)
+(** [clear_requires_shipping t] is [t] with the field [requiresShipping] set to [null], whatever [make] gave it. This is not the same as leaving [~requires_shipping] out of [make]: see {!make}. *)
 let clear_requires_shipping (t : t) : t = Input.clear "requiresShipping" t
 
-(** [clear_image t] is [t] with [image] set to [null]. *)
+(** [clear_image t] is [t] with the field [image] set to [null], whatever [make] gave it. This is not the same as leaving [~image] out of [make]: see {!make}. *)
 let clear_image (t : t) : t = Input.clear "image" t
 
-(** [clear_original_line_price t] is [t] with [originalLinePrice] set to [null]. *)
+(** [clear_original_line_price t] is [t] with the field [originalLinePrice] set to [null], whatever [make] gave it. This is not the same as leaving [~original_line_price] out of [make]: see {!make}. *)
 let clear_original_line_price (t : t) : t = Input.clear "originalLinePrice" t
 
-(** [clear_final_line_price t] is [t] with [finalLinePrice] set to [null]. *)
+(** [clear_final_line_price t] is [t] with the field [finalLinePrice] set to [null], whatever [make] gave it. This is not the same as leaving [~final_line_price] out of [make]: see {!make}. *)
 let clear_final_line_price (t : t) : t = Input.clear "finalLinePrice" t
 
-(** [clear_line_discounts t] is [t] with [lineDiscounts] set to [null]. *)
+(** [clear_line_discounts t] is [t] with the field [lineDiscounts] set to [null], whatever [make] gave it. This is not the same as leaving [~line_discounts] out of [make]: see {!make}. *)
 let clear_line_discounts (t : t) : t = Input.clear "lineDiscounts" t
 
-(** [clear_original_item_price t] is [t] with [originalItemPrice] set to [null]. *)
+(** [clear_original_item_price t] is [t] with the field [originalItemPrice] set to [null], whatever [make] gave it. This is not the same as leaving [~original_item_price] out of [make]: see {!make}. *)
 let clear_original_item_price (t : t) : t = Input.clear "originalItemPrice" t
 
-(** [clear_final_item_price t] is [t] with [finalItemPrice] set to [null]. *)
+(** [clear_final_item_price t] is [t] with the field [finalItemPrice] set to [null], whatever [make] gave it. This is not the same as leaving [~final_item_price] out of [make]: see {!make}. *)
 let clear_final_item_price (t : t) : t = Input.clear "finalItemPrice" t
 
-(** [clear_item_discounts t] is [t] with [itemDiscounts] set to [null]. *)
+(** [clear_item_discounts t] is [t] with the field [itemDiscounts] set to [null], whatever [make] gave it. This is not the same as leaving [~item_discounts] out of [make]: see {!make}. *)
 let clear_item_discounts (t : t) : t = Input.clear "itemDiscounts" t

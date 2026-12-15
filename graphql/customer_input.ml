@@ -8,6 +8,8 @@ type t = Types.customer_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make () |> clear_email]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [email]: The unique email address of the customer.}
  {- [first_name]: The customer's first name.}
@@ -56,50 +58,50 @@ let make ?email ?first_name ?id ?last_name ?locale ?metafields ?note ?phone
       Input.opt "multipassIdentifier" Jsont.string multipass_identifier;
     ]
 
-(** [clear_email t] is [t] with [email] set to [null]. *)
+(** [clear_email t] is [t] with the field [email] set to [null], whatever [make] gave it. This is not the same as leaving [~email] out of [make]: see {!make}. *)
 let clear_email (t : t) : t = Input.clear "email" t
 
-(** [clear_first_name t] is [t] with [firstName] set to [null]. *)
+(** [clear_first_name t] is [t] with the field [firstName] set to [null], whatever [make] gave it. This is not the same as leaving [~first_name] out of [make]: see {!make}. *)
 let clear_first_name (t : t) : t = Input.clear "firstName" t
 
-(** [clear_id t] is [t] with [id] set to [null]. *)
+(** [clear_id t] is [t] with the field [id] set to [null], whatever [make] gave it. This is not the same as leaving [~id] out of [make]: see {!make}. *)
 let clear_id (t : t) : t = Input.clear "id" t
 
-(** [clear_last_name t] is [t] with [lastName] set to [null]. *)
+(** [clear_last_name t] is [t] with the field [lastName] set to [null], whatever [make] gave it. This is not the same as leaving [~last_name] out of [make]: see {!make}. *)
 let clear_last_name (t : t) : t = Input.clear "lastName" t
 
-(** [clear_locale t] is [t] with [locale] set to [null]. *)
+(** [clear_locale t] is [t] with the field [locale] set to [null], whatever [make] gave it. This is not the same as leaving [~locale] out of [make]: see {!make}. *)
 let clear_locale (t : t) : t = Input.clear "locale" t
 
-(** [clear_metafields t] is [t] with [metafields] set to [null]. *)
+(** [clear_metafields t] is [t] with the field [metafields] set to [null], whatever [make] gave it. This is not the same as leaving [~metafields] out of [make]: see {!make}. *)
 let clear_metafields (t : t) : t = Input.clear "metafields" t
 
-(** [clear_note t] is [t] with [note] set to [null]. *)
+(** [clear_note t] is [t] with the field [note] set to [null], whatever [make] gave it. This is not the same as leaving [~note] out of [make]: see {!make}. *)
 let clear_note (t : t) : t = Input.clear "note" t
 
-(** [clear_phone t] is [t] with [phone] set to [null]. *)
+(** [clear_phone t] is [t] with the field [phone] set to [null], whatever [make] gave it. This is not the same as leaving [~phone] out of [make]: see {!make}. *)
 let clear_phone (t : t) : t = Input.clear "phone" t
 
-(** [clear_tags t] is [t] with [tags] set to [null]. *)
+(** [clear_tags t] is [t] with the field [tags] set to [null], whatever [make] gave it. This is not the same as leaving [~tags] out of [make]: see {!make}. *)
 let clear_tags (t : t) : t = Input.clear "tags" t
 
-(** [clear_email_marketing_consent t] is [t] with [emailMarketingConsent] set to [null]. *)
+(** [clear_email_marketing_consent t] is [t] with the field [emailMarketingConsent] set to [null], whatever [make] gave it. This is not the same as leaving [~email_marketing_consent] out of [make]: see {!make}. *)
 let clear_email_marketing_consent (t : t) : t =
   Input.clear "emailMarketingConsent" t
 
-(** [clear_sms_marketing_consent t] is [t] with [smsMarketingConsent] set to [null]. *)
+(** [clear_sms_marketing_consent t] is [t] with the field [smsMarketingConsent] set to [null], whatever [make] gave it. This is not the same as leaving [~sms_marketing_consent] out of [make]: see {!make}. *)
 let clear_sms_marketing_consent (t : t) : t =
   Input.clear "smsMarketingConsent" t
 
-(** [clear_whats_app_marketing_consent t] is [t] with [whatsAppMarketingConsent] set to [null]. *)
+(** [clear_whats_app_marketing_consent t] is [t] with the field [whatsAppMarketingConsent] set to [null], whatever [make] gave it. This is not the same as leaving [~whats_app_marketing_consent] out of [make]: see {!make}. *)
 let clear_whats_app_marketing_consent (t : t) : t =
   Input.clear "whatsAppMarketingConsent" t
 
-(** [clear_tax_exempt t] is [t] with [taxExempt] set to [null]. *)
+(** [clear_tax_exempt t] is [t] with the field [taxExempt] set to [null], whatever [make] gave it. This is not the same as leaving [~tax_exempt] out of [make]: see {!make}. *)
 let clear_tax_exempt (t : t) : t = Input.clear "taxExempt" t
 
-(** [clear_tax_exemptions t] is [t] with [taxExemptions] set to [null]. *)
+(** [clear_tax_exemptions t] is [t] with the field [taxExemptions] set to [null], whatever [make] gave it. This is not the same as leaving [~tax_exemptions] out of [make]: see {!make}. *)
 let clear_tax_exemptions (t : t) : t = Input.clear "taxExemptions" t
 
-(** [clear_multipass_identifier t] is [t] with [multipassIdentifier] set to [null]. *)
+(** [clear_multipass_identifier t] is [t] with the field [multipassIdentifier] set to [null], whatever [make] gave it. This is not the same as leaving [~multipass_identifier] out of [make]: see {!make}. *)
 let clear_multipass_identifier (t : t) : t = Input.clear "multipassIdentifier" t

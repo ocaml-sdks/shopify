@@ -8,6 +8,8 @@ type t = Types.customer_email_marketing_consent_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make ~marketing_state () |> clear_marketing_opt_in_level]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [marketing_opt_in_level]: The customer opt-in level at the time of subscribing to marketing material.}
  {- [marketing_state]: The marketing state to set. Accepted values: SUBSCRIBED, UNSUBSCRIBED, and PENDING. NOT_SUBSCRIBED, REDACTED, and INVALID are rejected if sent as input.}
@@ -25,12 +27,12 @@ let make ?marketing_opt_in_level ~marketing_state ?consent_updated_at
       Input.opt "sourceLocationId" Id.jsont source_location_id;
     ]
 
-(** [clear_marketing_opt_in_level t] is [t] with [marketingOptInLevel] set to [null]. *)
+(** [clear_marketing_opt_in_level t] is [t] with the field [marketingOptInLevel] set to [null], whatever [make] gave it. This is not the same as leaving [~marketing_opt_in_level] out of [make]: see {!make}. *)
 let clear_marketing_opt_in_level (t : t) : t =
   Input.clear "marketingOptInLevel" t
 
-(** [clear_consent_updated_at t] is [t] with [consentUpdatedAt] set to [null]. *)
+(** [clear_consent_updated_at t] is [t] with the field [consentUpdatedAt] set to [null], whatever [make] gave it. This is not the same as leaving [~consent_updated_at] out of [make]: see {!make}. *)
 let clear_consent_updated_at (t : t) : t = Input.clear "consentUpdatedAt" t
 
-(** [clear_source_location_id t] is [t] with [sourceLocationId] set to [null]. *)
+(** [clear_source_location_id t] is [t] with the field [sourceLocationId] set to [null], whatever [make] gave it. This is not the same as leaving [~source_location_id] out of [make]: see {!make}. *)
 let clear_source_location_id (t : t) : t = Input.clear "sourceLocationId" t

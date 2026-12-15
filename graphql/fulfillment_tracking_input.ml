@@ -16,6 +16,8 @@ type t = Types.fulfillment_tracking_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make () |> clear_number]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [number]: The tracking number of the fulfillment.
 
@@ -66,17 +68,17 @@ let make ?number ?url ?company ?numbers ?urls () : t =
       Input.opt "urls" (Jsont.list Url.jsont) urls;
     ]
 
-(** [clear_number t] is [t] with [number] set to [null]. *)
+(** [clear_number t] is [t] with the field [number] set to [null], whatever [make] gave it. This is not the same as leaving [~number] out of [make]: see {!make}. *)
 let clear_number (t : t) : t = Input.clear "number" t
 
-(** [clear_url t] is [t] with [url] set to [null]. *)
+(** [clear_url t] is [t] with the field [url] set to [null], whatever [make] gave it. This is not the same as leaving [~url] out of [make]: see {!make}. *)
 let clear_url (t : t) : t = Input.clear "url" t
 
-(** [clear_company t] is [t] with [company] set to [null]. *)
+(** [clear_company t] is [t] with the field [company] set to [null], whatever [make] gave it. This is not the same as leaving [~company] out of [make]: see {!make}. *)
 let clear_company (t : t) : t = Input.clear "company" t
 
-(** [clear_numbers t] is [t] with [numbers] set to [null]. *)
+(** [clear_numbers t] is [t] with the field [numbers] set to [null], whatever [make] gave it. This is not the same as leaving [~numbers] out of [make]: see {!make}. *)
 let clear_numbers (t : t) : t = Input.clear "numbers" t
 
-(** [clear_urls t] is [t] with [urls] set to [null]. *)
+(** [clear_urls t] is [t] with the field [urls] set to [null], whatever [make] gave it. This is not the same as leaving [~urls] out of [make]: see {!make}. *)
 let clear_urls (t : t) : t = Input.clear "urls" t

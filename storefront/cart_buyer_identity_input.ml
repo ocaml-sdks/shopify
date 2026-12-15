@@ -12,6 +12,8 @@ type t = Types.cart_buyer_identity_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make () |> clear_email]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [email]: The email address of the buyer that is interacting with the cart.}
  {- [phone]: The phone number of the buyer that is interacting with the cart.}
@@ -32,21 +34,21 @@ let make ?email ?phone ?company_location_id ?country_code ?customer_access_token
         (preferences : Types.cart_preferences_input option);
     ]
 
-(** [clear_email t] is [t] with [email] set to [null]. *)
+(** [clear_email t] is [t] with the field [email] set to [null], whatever [make] gave it. This is not the same as leaving [~email] out of [make]: see {!make}. *)
 let clear_email (t : t) : t = Input.clear "email" t
 
-(** [clear_phone t] is [t] with [phone] set to [null]. *)
+(** [clear_phone t] is [t] with the field [phone] set to [null], whatever [make] gave it. This is not the same as leaving [~phone] out of [make]: see {!make}. *)
 let clear_phone (t : t) : t = Input.clear "phone" t
 
-(** [clear_company_location_id t] is [t] with [companyLocationId] set to [null]. *)
+(** [clear_company_location_id t] is [t] with the field [companyLocationId] set to [null], whatever [make] gave it. This is not the same as leaving [~company_location_id] out of [make]: see {!make}. *)
 let clear_company_location_id (t : t) : t = Input.clear "companyLocationId" t
 
-(** [clear_country_code t] is [t] with [countryCode] set to [null]. *)
+(** [clear_country_code t] is [t] with the field [countryCode] set to [null], whatever [make] gave it. This is not the same as leaving [~country_code] out of [make]: see {!make}. *)
 let clear_country_code (t : t) : t = Input.clear "countryCode" t
 
-(** [clear_customer_access_token t] is [t] with [customerAccessToken] set to [null]. *)
+(** [clear_customer_access_token t] is [t] with the field [customerAccessToken] set to [null], whatever [make] gave it. This is not the same as leaving [~customer_access_token] out of [make]: see {!make}. *)
 let clear_customer_access_token (t : t) : t =
   Input.clear "customerAccessToken" t
 
-(** [clear_preferences t] is [t] with [preferences] set to [null]. *)
+(** [clear_preferences t] is [t] with the field [preferences] set to [null], whatever [make] gave it. This is not the same as leaving [~preferences] out of [make]: see {!make}. *)
 let clear_preferences (t : t) : t = Input.clear "preferences" t

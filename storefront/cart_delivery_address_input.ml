@@ -8,6 +8,8 @@ type t = Types.cart_delivery_address_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make () |> clear_address1]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [address1]: The first line of the address. Typically the street address or PO Box number.}
  {- [address2]: The second line of the address. Typically the number of the apartment, suite, or unit.}
@@ -37,32 +39,32 @@ let make ?address1 ?address2 ?city ?company ?country_code ?first_name ?last_name
       Input.opt "zip" Jsont.string zip;
     ]
 
-(** [clear_address1 t] is [t] with [address1] set to [null]. *)
+(** [clear_address1 t] is [t] with the field [address1] set to [null], whatever [make] gave it. This is not the same as leaving [~address1] out of [make]: see {!make}. *)
 let clear_address1 (t : t) : t = Input.clear "address1" t
 
-(** [clear_address2 t] is [t] with [address2] set to [null]. *)
+(** [clear_address2 t] is [t] with the field [address2] set to [null], whatever [make] gave it. This is not the same as leaving [~address2] out of [make]: see {!make}. *)
 let clear_address2 (t : t) : t = Input.clear "address2" t
 
-(** [clear_city t] is [t] with [city] set to [null]. *)
+(** [clear_city t] is [t] with the field [city] set to [null], whatever [make] gave it. This is not the same as leaving [~city] out of [make]: see {!make}. *)
 let clear_city (t : t) : t = Input.clear "city" t
 
-(** [clear_company t] is [t] with [company] set to [null]. *)
+(** [clear_company t] is [t] with the field [company] set to [null], whatever [make] gave it. This is not the same as leaving [~company] out of [make]: see {!make}. *)
 let clear_company (t : t) : t = Input.clear "company" t
 
-(** [clear_country_code t] is [t] with [countryCode] set to [null]. *)
+(** [clear_country_code t] is [t] with the field [countryCode] set to [null], whatever [make] gave it. This is not the same as leaving [~country_code] out of [make]: see {!make}. *)
 let clear_country_code (t : t) : t = Input.clear "countryCode" t
 
-(** [clear_first_name t] is [t] with [firstName] set to [null]. *)
+(** [clear_first_name t] is [t] with the field [firstName] set to [null], whatever [make] gave it. This is not the same as leaving [~first_name] out of [make]: see {!make}. *)
 let clear_first_name (t : t) : t = Input.clear "firstName" t
 
-(** [clear_last_name t] is [t] with [lastName] set to [null]. *)
+(** [clear_last_name t] is [t] with the field [lastName] set to [null], whatever [make] gave it. This is not the same as leaving [~last_name] out of [make]: see {!make}. *)
 let clear_last_name (t : t) : t = Input.clear "lastName" t
 
-(** [clear_phone t] is [t] with [phone] set to [null]. *)
+(** [clear_phone t] is [t] with the field [phone] set to [null], whatever [make] gave it. This is not the same as leaving [~phone] out of [make]: see {!make}. *)
 let clear_phone (t : t) : t = Input.clear "phone" t
 
-(** [clear_province_code t] is [t] with [provinceCode] set to [null]. *)
+(** [clear_province_code t] is [t] with the field [provinceCode] set to [null], whatever [make] gave it. This is not the same as leaving [~province_code] out of [make]: see {!make}. *)
 let clear_province_code (t : t) : t = Input.clear "provinceCode" t
 
-(** [clear_zip t] is [t] with [zip] set to [null]. *)
+(** [clear_zip t] is [t] with the field [zip] set to [null], whatever [make] gave it. This is not the same as leaving [~zip] out of [make]: see {!make}. *)
 let clear_zip (t : t) : t = Input.clear "zip" t

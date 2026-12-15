@@ -8,6 +8,8 @@ type t = Types.inventory_change_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make ~delta ~inventory_item_id ~location_id () |> clear_change_from_quantity]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [delta]: The amount by which the inventory quantity will be changed.}
  {- [change_from_quantity]: The quantity currently expected at this location, before the delta is applied.
@@ -43,8 +45,8 @@ let make ~delta ?change_from_quantity ~inventory_item_id ~location_id
       Input.opt "ledgerDocumentUri" Jsont.string ledger_document_uri;
     ]
 
-(** [clear_change_from_quantity t] is [t] with [changeFromQuantity] set to [null]. *)
+(** [clear_change_from_quantity t] is [t] with the field [changeFromQuantity] set to [null], whatever [make] gave it. This is not the same as leaving [~change_from_quantity] out of [make]: see {!make}. *)
 let clear_change_from_quantity (t : t) : t = Input.clear "changeFromQuantity" t
 
-(** [clear_ledger_document_uri t] is [t] with [ledgerDocumentUri] set to [null]. *)
+(** [clear_ledger_document_uri t] is [t] with the field [ledgerDocumentUri] set to [null], whatever [make] gave it. This is not the same as leaving [~ledger_document_uri] out of [make]: see {!make}. *)
 let clear_ledger_document_uri (t : t) : t = Input.clear "ledgerDocumentUri" t

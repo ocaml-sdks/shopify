@@ -8,6 +8,8 @@ type t = Types.product_variants_bulk_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make () |> clear_barcodes]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [barcodes]: The barcodes to associate with the product variant. Replaces the entire barcode set. A variant accepts up to 20 barcodes, and a given variant input can't set both [barcode] and [barcodes]. Refer to the {{:https://shopify.dev/docs/api/admin-graphql/latest/objects/ProductVariantBarcode} [ProductVariantBarcode]} object for how these barcodes are returned.}
  {- [compare_at_price]: The compare-at price of the variant.}
@@ -61,57 +63,57 @@ let make ?barcodes ?compare_at_price ?id ?media_src ?inventory_policy
       Input.opt "published" Jsont.bool published;
     ]
 
-(** [clear_barcodes t] is [t] with [barcodes] set to [null]. *)
+(** [clear_barcodes t] is [t] with the field [barcodes] set to [null], whatever [make] gave it. This is not the same as leaving [~barcodes] out of [make]: see {!make}. *)
 let clear_barcodes (t : t) : t = Input.clear "barcodes" t
 
-(** [clear_compare_at_price t] is [t] with [compareAtPrice] set to [null]. *)
+(** [clear_compare_at_price t] is [t] with the field [compareAtPrice] set to [null], whatever [make] gave it. This is not the same as leaving [~compare_at_price] out of [make]: see {!make}. *)
 let clear_compare_at_price (t : t) : t = Input.clear "compareAtPrice" t
 
-(** [clear_id t] is [t] with [id] set to [null]. *)
+(** [clear_id t] is [t] with the field [id] set to [null], whatever [make] gave it. This is not the same as leaving [~id] out of [make]: see {!make}. *)
 let clear_id (t : t) : t = Input.clear "id" t
 
-(** [clear_media_src t] is [t] with [mediaSrc] set to [null]. *)
+(** [clear_media_src t] is [t] with the field [mediaSrc] set to [null], whatever [make] gave it. This is not the same as leaving [~media_src] out of [make]: see {!make}. *)
 let clear_media_src (t : t) : t = Input.clear "mediaSrc" t
 
-(** [clear_inventory_policy t] is [t] with [inventoryPolicy] set to [null]. *)
+(** [clear_inventory_policy t] is [t] with the field [inventoryPolicy] set to [null], whatever [make] gave it. This is not the same as leaving [~inventory_policy] out of [make]: see {!make}. *)
 let clear_inventory_policy (t : t) : t = Input.clear "inventoryPolicy" t
 
-(** [clear_inventory_quantities t] is [t] with [inventoryQuantities] set to [null]. *)
+(** [clear_inventory_quantities t] is [t] with the field [inventoryQuantities] set to [null], whatever [make] gave it. This is not the same as leaving [~inventory_quantities] out of [make]: see {!make}. *)
 let clear_inventory_quantities (t : t) : t = Input.clear "inventoryQuantities" t
 
-(** [clear_quantity_adjustments t] is [t] with [quantityAdjustments] set to [null]. *)
+(** [clear_quantity_adjustments t] is [t] with the field [quantityAdjustments] set to [null], whatever [make] gave it. This is not the same as leaving [~quantity_adjustments] out of [make]: see {!make}. *)
 let clear_quantity_adjustments (t : t) : t = Input.clear "quantityAdjustments" t
 
-(** [clear_inventory_item t] is [t] with [inventoryItem] set to [null]. *)
+(** [clear_inventory_item t] is [t] with the field [inventoryItem] set to [null], whatever [make] gave it. This is not the same as leaving [~inventory_item] out of [make]: see {!make}. *)
 let clear_inventory_item (t : t) : t = Input.clear "inventoryItem" t
 
-(** [clear_media_id t] is [t] with [mediaId] set to [null]. *)
+(** [clear_media_id t] is [t] with the field [mediaId] set to [null], whatever [make] gave it. This is not the same as leaving [~media_id] out of [make]: see {!make}. *)
 let clear_media_id (t : t) : t = Input.clear "mediaId" t
 
-(** [clear_metafields t] is [t] with [metafields] set to [null]. *)
+(** [clear_metafields t] is [t] with the field [metafields] set to [null], whatever [make] gave it. This is not the same as leaving [~metafields] out of [make]: see {!make}. *)
 let clear_metafields (t : t) : t = Input.clear "metafields" t
 
-(** [clear_option_values t] is [t] with [optionValues] set to [null]. *)
+(** [clear_option_values t] is [t] with the field [optionValues] set to [null], whatever [make] gave it. This is not the same as leaving [~option_values] out of [make]: see {!make}. *)
 let clear_option_values (t : t) : t = Input.clear "optionValues" t
 
-(** [clear_price t] is [t] with [price] set to [null]. *)
+(** [clear_price t] is [t] with the field [price] set to [null], whatever [make] gave it. This is not the same as leaving [~price] out of [make]: see {!make}. *)
 let clear_price (t : t) : t = Input.clear "price" t
 
-(** [clear_taxable t] is [t] with [taxable] set to [null]. *)
+(** [clear_taxable t] is [t] with the field [taxable] set to [null], whatever [make] gave it. This is not the same as leaving [~taxable] out of [make]: see {!make}. *)
 let clear_taxable (t : t) : t = Input.clear "taxable" t
 
-(** [clear_tax_code t] is [t] with [taxCode] set to [null]. *)
+(** [clear_tax_code t] is [t] with the field [taxCode] set to [null], whatever [make] gave it. This is not the same as leaving [~tax_code] out of [make]: see {!make}. *)
 let clear_tax_code (t : t) : t = Input.clear "taxCode" t
 
-(** [clear_unit_price_measurement t] is [t] with [unitPriceMeasurement] set to [null]. *)
+(** [clear_unit_price_measurement t] is [t] with the field [unitPriceMeasurement] set to [null], whatever [make] gave it. This is not the same as leaving [~unit_price_measurement] out of [make]: see {!make}. *)
 let clear_unit_price_measurement (t : t) : t =
   Input.clear "unitPriceMeasurement" t
 
-(** [clear_show_unit_price t] is [t] with [showUnitPrice] set to [null]. *)
+(** [clear_show_unit_price t] is [t] with the field [showUnitPrice] set to [null], whatever [make] gave it. This is not the same as leaving [~show_unit_price] out of [make]: see {!make}. *)
 let clear_show_unit_price (t : t) : t = Input.clear "showUnitPrice" t
 
-(** [clear_requires_components t] is [t] with [requiresComponents] set to [null]. *)
+(** [clear_requires_components t] is [t] with the field [requiresComponents] set to [null], whatever [make] gave it. This is not the same as leaving [~requires_components] out of [make]: see {!make}. *)
 let clear_requires_components (t : t) : t = Input.clear "requiresComponents" t
 
-(** [clear_published t] is [t] with [published] set to [null]. *)
+(** [clear_published t] is [t] with the field [published] set to [null], whatever [make] gave it. This is not the same as leaving [~published] out of [make]: see {!make}. *)
 let clear_published (t : t) : t = Input.clear "published" t

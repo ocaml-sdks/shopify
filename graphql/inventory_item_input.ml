@@ -8,6 +8,8 @@ type t = Types.inventory_item_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make () |> clear_sku]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [sku]: The SKU (stock keeping unit) of the inventory item.}
  {- [cost]: Unit cost associated with the inventory item, the currency is the shop's default currency.}
@@ -37,33 +39,33 @@ let make ?sku ?cost ?tracked ?country_code_of_origin ?harmonized_system_code
       Input.opt "requiresShipping" Jsont.bool requires_shipping;
     ]
 
-(** [clear_sku t] is [t] with [sku] set to [null]. *)
+(** [clear_sku t] is [t] with the field [sku] set to [null], whatever [make] gave it. This is not the same as leaving [~sku] out of [make]: see {!make}. *)
 let clear_sku (t : t) : t = Input.clear "sku" t
 
-(** [clear_cost t] is [t] with [cost] set to [null]. *)
+(** [clear_cost t] is [t] with the field [cost] set to [null], whatever [make] gave it. This is not the same as leaving [~cost] out of [make]: see {!make}. *)
 let clear_cost (t : t) : t = Input.clear "cost" t
 
-(** [clear_tracked t] is [t] with [tracked] set to [null]. *)
+(** [clear_tracked t] is [t] with the field [tracked] set to [null], whatever [make] gave it. This is not the same as leaving [~tracked] out of [make]: see {!make}. *)
 let clear_tracked (t : t) : t = Input.clear "tracked" t
 
-(** [clear_country_code_of_origin t] is [t] with [countryCodeOfOrigin] set to [null]. *)
+(** [clear_country_code_of_origin t] is [t] with the field [countryCodeOfOrigin] set to [null], whatever [make] gave it. This is not the same as leaving [~country_code_of_origin] out of [make]: see {!make}. *)
 let clear_country_code_of_origin (t : t) : t =
   Input.clear "countryCodeOfOrigin" t
 
-(** [clear_harmonized_system_code t] is [t] with [harmonizedSystemCode] set to [null]. *)
+(** [clear_harmonized_system_code t] is [t] with the field [harmonizedSystemCode] set to [null], whatever [make] gave it. This is not the same as leaving [~harmonized_system_code] out of [make]: see {!make}. *)
 let clear_harmonized_system_code (t : t) : t =
   Input.clear "harmonizedSystemCode" t
 
-(** [clear_country_harmonized_system_codes t] is [t] with [countryHarmonizedSystemCodes] set to [null]. *)
+(** [clear_country_harmonized_system_codes t] is [t] with the field [countryHarmonizedSystemCodes] set to [null], whatever [make] gave it. This is not the same as leaving [~country_harmonized_system_codes] out of [make]: see {!make}. *)
 let clear_country_harmonized_system_codes (t : t) : t =
   Input.clear "countryHarmonizedSystemCodes" t
 
-(** [clear_province_code_of_origin t] is [t] with [provinceCodeOfOrigin] set to [null]. *)
+(** [clear_province_code_of_origin t] is [t] with the field [provinceCodeOfOrigin] set to [null], whatever [make] gave it. This is not the same as leaving [~province_code_of_origin] out of [make]: see {!make}. *)
 let clear_province_code_of_origin (t : t) : t =
   Input.clear "provinceCodeOfOrigin" t
 
-(** [clear_measurement t] is [t] with [measurement] set to [null]. *)
+(** [clear_measurement t] is [t] with the field [measurement] set to [null], whatever [make] gave it. This is not the same as leaving [~measurement] out of [make]: see {!make}. *)
 let clear_measurement (t : t) : t = Input.clear "measurement" t
 
-(** [clear_requires_shipping t] is [t] with [requiresShipping] set to [null]. *)
+(** [clear_requires_shipping t] is [t] with the field [requiresShipping] set to [null], whatever [make] gave it. This is not the same as leaving [~requires_shipping] out of [make]: see {!make}. *)
 let clear_requires_shipping (t : t) : t = Input.clear "requiresShipping" t

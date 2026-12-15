@@ -8,6 +8,8 @@ type t = Types.unit_price_measurement_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make () |> clear_quantity_value]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [quantity_value]: The quantity value for the unit price measurement.}
  {- [quantity_unit]: The quantity unit for the unit price measurement.}
@@ -25,14 +27,14 @@ let make ?quantity_value ?quantity_unit ?reference_value ?reference_unit () : t
         reference_unit;
     ]
 
-(** [clear_quantity_value t] is [t] with [quantityValue] set to [null]. *)
+(** [clear_quantity_value t] is [t] with the field [quantityValue] set to [null], whatever [make] gave it. This is not the same as leaving [~quantity_value] out of [make]: see {!make}. *)
 let clear_quantity_value (t : t) : t = Input.clear "quantityValue" t
 
-(** [clear_quantity_unit t] is [t] with [quantityUnit] set to [null]. *)
+(** [clear_quantity_unit t] is [t] with the field [quantityUnit] set to [null], whatever [make] gave it. This is not the same as leaving [~quantity_unit] out of [make]: see {!make}. *)
 let clear_quantity_unit (t : t) : t = Input.clear "quantityUnit" t
 
-(** [clear_reference_value t] is [t] with [referenceValue] set to [null]. *)
+(** [clear_reference_value t] is [t] with the field [referenceValue] set to [null], whatever [make] gave it. This is not the same as leaving [~reference_value] out of [make]: see {!make}. *)
 let clear_reference_value (t : t) : t = Input.clear "referenceValue" t
 
-(** [clear_reference_unit t] is [t] with [referenceUnit] set to [null]. *)
+(** [clear_reference_unit t] is [t] with the field [referenceUnit] set to [null], whatever [make] gave it. This is not the same as leaving [~reference_unit] out of [make]: see {!make}. *)
 let clear_reference_unit (t : t) : t = Input.clear "referenceUnit" t

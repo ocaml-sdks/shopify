@@ -8,6 +8,8 @@ type t = Types.barcode_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make ~value () |> clear_type_]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [value]: The value of the barcode. For example, [9780262033848]. Maximum length: 255 characters.}
  {- [type_]: The associated standard that the barcode conforms to. Barcode types are validated against their respective format standards. A [null] format denotes no type provided on write and the value is stored as entered.}} *)
@@ -18,5 +20,5 @@ let make ~value ?type_ () : t =
       Input.opt "type" Barcode_type.jsont type_;
     ]
 
-(** [clear_type_ t] is [t] with [type] set to [null]. *)
+(** [clear_type_ t] is [t] with the field [type] set to [null], whatever [make] gave it. This is not the same as leaving [~type_] out of [make]: see {!make}. *)
 let clear_type_ (t : t) : t = Input.clear "type" t

@@ -8,6 +8,8 @@ type t = Types.inventory_quantity_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make ~inventory_item_id ~location_id ~quantity () |> clear_change_from_quantity]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [inventory_item_id]: Specifies the inventory item to which the quantity will be set.}
  {- [location_id]: Specifies the location at which the quantity will be set.}
@@ -29,5 +31,5 @@ let make ~inventory_item_id ~location_id ~quantity ?change_from_quantity () : t
       Input.opt "changeFromQuantity" Scalar.small_int change_from_quantity;
     ]
 
-(** [clear_change_from_quantity t] is [t] with [changeFromQuantity] set to [null]. *)
+(** [clear_change_from_quantity t] is [t] with the field [changeFromQuantity] set to [null], whatever [make] gave it. This is not the same as leaving [~change_from_quantity] out of [make]: see {!make}. *)
 let clear_change_from_quantity (t : t) : t = Input.clear "changeFromQuantity" t

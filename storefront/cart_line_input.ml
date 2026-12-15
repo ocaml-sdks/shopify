@@ -10,6 +10,8 @@ type t = Types.cart_line_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make ~merchandise_id () |> clear_attributes]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [attributes]: An array of key-value pairs that contains additional information about the merchandise line.
 
@@ -30,14 +32,14 @@ let make ?attributes ?quantity ~merchandise_id ?selling_plan_id ?parent () : t =
         (parent : Types.cart_line_parent_input option);
     ]
 
-(** [clear_attributes t] is [t] with [attributes] set to [null]. *)
+(** [clear_attributes t] is [t] with the field [attributes] set to [null], whatever [make] gave it. This is not the same as leaving [~attributes] out of [make]: see {!make}. *)
 let clear_attributes (t : t) : t = Input.clear "attributes" t
 
-(** [clear_quantity t] is [t] with [quantity] set to [null]. *)
+(** [clear_quantity t] is [t] with the field [quantity] set to [null], whatever [make] gave it. This is not the same as leaving [~quantity] out of [make]: see {!make}. *)
 let clear_quantity (t : t) : t = Input.clear "quantity" t
 
-(** [clear_selling_plan_id t] is [t] with [sellingPlanId] set to [null]. *)
+(** [clear_selling_plan_id t] is [t] with the field [sellingPlanId] set to [null], whatever [make] gave it. This is not the same as leaving [~selling_plan_id] out of [make]: see {!make}. *)
 let clear_selling_plan_id (t : t) : t = Input.clear "sellingPlanId" t
 
-(** [clear_parent t] is [t] with [parent] set to [null]. *)
+(** [clear_parent t] is [t] with the field [parent] set to [null], whatever [make] gave it. This is not the same as leaving [~parent] out of [make]: see {!make}. *)
 let clear_parent (t : t) : t = Input.clear "parent" t

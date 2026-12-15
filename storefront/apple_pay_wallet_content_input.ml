@@ -8,6 +8,8 @@ type t = Types.apple_pay_wallet_content_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make ~billing_address ~data ~header ~signature ~version () |> clear_last_digits]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [billing_address]: The customer's billing address.}
  {- [data]: The data for the Apple Pay wallet.}
@@ -28,5 +30,5 @@ let make ~(billing_address : Types.mailing_address_input) ~data
       Input.field "version" Jsont.string version;
     ]
 
-(** [clear_last_digits t] is [t] with [lastDigits] set to [null]. *)
+(** [clear_last_digits t] is [t] with the field [lastDigits] set to [null], whatever [make] gave it. This is not the same as leaving [~last_digits] out of [make]: see {!make}. *)
 let clear_last_digits (t : t) : t = Input.clear "lastDigits" t

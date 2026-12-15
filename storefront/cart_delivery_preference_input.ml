@@ -8,6 +8,8 @@ type t = Types.cart_delivery_preference_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make () |> clear_delivery_method]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [delivery_method]: The preferred delivery methods such as shipping, local pickup or through pickup points.
 
@@ -27,11 +29,11 @@ let make ?delivery_method ?pickup_handle ?coordinates () : t =
         (coordinates : Types.cart_delivery_coordinates_preference_input option);
     ]
 
-(** [clear_delivery_method t] is [t] with [deliveryMethod] set to [null]. *)
+(** [clear_delivery_method t] is [t] with the field [deliveryMethod] set to [null], whatever [make] gave it. This is not the same as leaving [~delivery_method] out of [make]: see {!make}. *)
 let clear_delivery_method (t : t) : t = Input.clear "deliveryMethod" t
 
-(** [clear_pickup_handle t] is [t] with [pickupHandle] set to [null]. *)
+(** [clear_pickup_handle t] is [t] with the field [pickupHandle] set to [null], whatever [make] gave it. This is not the same as leaving [~pickup_handle] out of [make]: see {!make}. *)
 let clear_pickup_handle (t : t) : t = Input.clear "pickupHandle" t
 
-(** [clear_coordinates t] is [t] with [coordinates] set to [null]. *)
+(** [clear_coordinates t] is [t] with the field [coordinates] set to [null], whatever [make] gave it. This is not the same as leaving [~coordinates] out of [make]: see {!make}. *)
 let clear_coordinates (t : t) : t = Input.clear "coordinates" t

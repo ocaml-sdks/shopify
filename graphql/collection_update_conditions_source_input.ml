@@ -8,6 +8,8 @@ type t = Types.collection_update_conditions_source_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make ~id () |> clear_title]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [id]: The ID of the source to update.}
  {- [title]: The title of the source.}
@@ -26,14 +28,14 @@ let make ~id ?title ?description ?inclusion ?exclusion () : t =
         (exclusion : Types.collection_update_source_exclusion_input option);
     ]
 
-(** [clear_title t] is [t] with [title] set to [null]. *)
+(** [clear_title t] is [t] with the field [title] set to [null], whatever [make] gave it. This is not the same as leaving [~title] out of [make]: see {!make}. *)
 let clear_title (t : t) : t = Input.clear "title" t
 
-(** [clear_description t] is [t] with [description] set to [null]. *)
+(** [clear_description t] is [t] with the field [description] set to [null], whatever [make] gave it. This is not the same as leaving [~description] out of [make]: see {!make}. *)
 let clear_description (t : t) : t = Input.clear "description" t
 
-(** [clear_inclusion t] is [t] with [inclusion] set to [null]. *)
+(** [clear_inclusion t] is [t] with the field [inclusion] set to [null], whatever [make] gave it. This is not the same as leaving [~inclusion] out of [make]: see {!make}. *)
 let clear_inclusion (t : t) : t = Input.clear "inclusion" t
 
-(** [clear_exclusion t] is [t] with [exclusion] set to [null]. *)
+(** [clear_exclusion t] is [t] with the field [exclusion] set to [null], whatever [make] gave it. This is not the same as leaving [~exclusion] out of [make]: see {!make}. *)
 let clear_exclusion (t : t) : t = Input.clear "exclusion" t

@@ -8,6 +8,8 @@ type t = Types.metafield_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make () |> clear_id]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [id]: The unique ID of the metafield. Using [namespace] and [key] is preferred for creating and updating.}
  {- [namespace]: The container for a group of metafields that the metafield is or will be associated with. Used in tandem with [key] to lookup a metafield on a resource, preventing conflicts with other metafields with the same [key].
@@ -34,17 +36,17 @@ let make ?id ?namespace ?key ?value ?type_ () : t =
       Input.opt "type" Jsont.string type_;
     ]
 
-(** [clear_id t] is [t] with [id] set to [null]. *)
+(** [clear_id t] is [t] with the field [id] set to [null], whatever [make] gave it. This is not the same as leaving [~id] out of [make]: see {!make}. *)
 let clear_id (t : t) : t = Input.clear "id" t
 
-(** [clear_namespace t] is [t] with [namespace] set to [null]. *)
+(** [clear_namespace t] is [t] with the field [namespace] set to [null], whatever [make] gave it. This is not the same as leaving [~namespace] out of [make]: see {!make}. *)
 let clear_namespace (t : t) : t = Input.clear "namespace" t
 
-(** [clear_key t] is [t] with [key] set to [null]. *)
+(** [clear_key t] is [t] with the field [key] set to [null], whatever [make] gave it. This is not the same as leaving [~key] out of [make]: see {!make}. *)
 let clear_key (t : t) : t = Input.clear "key" t
 
-(** [clear_value t] is [t] with [value] set to [null]. *)
+(** [clear_value t] is [t] with the field [value] set to [null], whatever [make] gave it. This is not the same as leaving [~value] out of [make]: see {!make}. *)
 let clear_value (t : t) : t = Input.clear "value" t
 
-(** [clear_type_ t] is [t] with [type] set to [null]. *)
+(** [clear_type_ t] is [t] with the field [type] set to [null], whatever [make] gave it. This is not the same as leaving [~type_] out of [make]: see {!make}. *)
 let clear_type_ (t : t) : t = Input.clear "type" t

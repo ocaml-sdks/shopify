@@ -8,6 +8,8 @@ type t = Types.delivery_address_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make () |> clear_delivery_address]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [delivery_address]: A delivery address preference of a buyer that is interacting with the cart.}
  {- [one_time_use]: Whether the given delivery address is considered to be a one-time use address. One-time use addresses do not get persisted to the buyer's personal addresses when checking out.}
@@ -26,15 +28,15 @@ let make ?delivery_address ?one_time_use ?delivery_address_validation_strategy
       Input.opt "customerAddressId" Id.jsont customer_address_id;
     ]
 
-(** [clear_delivery_address t] is [t] with [deliveryAddress] set to [null]. *)
+(** [clear_delivery_address t] is [t] with the field [deliveryAddress] set to [null], whatever [make] gave it. This is not the same as leaving [~delivery_address] out of [make]: see {!make}. *)
 let clear_delivery_address (t : t) : t = Input.clear "deliveryAddress" t
 
-(** [clear_one_time_use t] is [t] with [oneTimeUse] set to [null]. *)
+(** [clear_one_time_use t] is [t] with the field [oneTimeUse] set to [null], whatever [make] gave it. This is not the same as leaving [~one_time_use] out of [make]: see {!make}. *)
 let clear_one_time_use (t : t) : t = Input.clear "oneTimeUse" t
 
-(** [clear_delivery_address_validation_strategy t] is [t] with [deliveryAddressValidationStrategy] set to [null]. *)
+(** [clear_delivery_address_validation_strategy t] is [t] with the field [deliveryAddressValidationStrategy] set to [null], whatever [make] gave it. This is not the same as leaving [~delivery_address_validation_strategy] out of [make]: see {!make}. *)
 let clear_delivery_address_validation_strategy (t : t) : t =
   Input.clear "deliveryAddressValidationStrategy" t
 
-(** [clear_customer_address_id t] is [t] with [customerAddressId] set to [null]. *)
+(** [clear_customer_address_id t] is [t] with the field [customerAddressId] set to [null], whatever [make] gave it. This is not the same as leaving [~customer_address_id] out of [make]: see {!make}. *)
 let clear_customer_address_id (t : t) : t = Input.clear "customerAddressId" t

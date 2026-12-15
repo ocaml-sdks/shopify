@@ -10,6 +10,8 @@ type t = Types.cart_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make () |> clear_attributes]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [attributes]: An array of key-value pairs that contains additional information about the cart.
 
@@ -50,29 +52,29 @@ let make ?attributes ?lines ?discount_codes ?gift_card_codes ?note
       Input.opt "sourceName" Jsont.string source_name;
     ]
 
-(** [clear_attributes t] is [t] with [attributes] set to [null]. *)
+(** [clear_attributes t] is [t] with the field [attributes] set to [null], whatever [make] gave it. This is not the same as leaving [~attributes] out of [make]: see {!make}. *)
 let clear_attributes (t : t) : t = Input.clear "attributes" t
 
-(** [clear_lines t] is [t] with [lines] set to [null]. *)
+(** [clear_lines t] is [t] with the field [lines] set to [null], whatever [make] gave it. This is not the same as leaving [~lines] out of [make]: see {!make}. *)
 let clear_lines (t : t) : t = Input.clear "lines" t
 
-(** [clear_discount_codes t] is [t] with [discountCodes] set to [null]. *)
+(** [clear_discount_codes t] is [t] with the field [discountCodes] set to [null], whatever [make] gave it. This is not the same as leaving [~discount_codes] out of [make]: see {!make}. *)
 let clear_discount_codes (t : t) : t = Input.clear "discountCodes" t
 
-(** [clear_gift_card_codes t] is [t] with [giftCardCodes] set to [null]. *)
+(** [clear_gift_card_codes t] is [t] with the field [giftCardCodes] set to [null], whatever [make] gave it. This is not the same as leaving [~gift_card_codes] out of [make]: see {!make}. *)
 let clear_gift_card_codes (t : t) : t = Input.clear "giftCardCodes" t
 
-(** [clear_note t] is [t] with [note] set to [null]. *)
+(** [clear_note t] is [t] with the field [note] set to [null], whatever [make] gave it. This is not the same as leaving [~note] out of [make]: see {!make}. *)
 let clear_note (t : t) : t = Input.clear "note" t
 
-(** [clear_buyer_identity t] is [t] with [buyerIdentity] set to [null]. *)
+(** [clear_buyer_identity t] is [t] with the field [buyerIdentity] set to [null], whatever [make] gave it. This is not the same as leaving [~buyer_identity] out of [make]: see {!make}. *)
 let clear_buyer_identity (t : t) : t = Input.clear "buyerIdentity" t
 
-(** [clear_delivery t] is [t] with [delivery] set to [null]. *)
+(** [clear_delivery t] is [t] with the field [delivery] set to [null], whatever [make] gave it. This is not the same as leaving [~delivery] out of [make]: see {!make}. *)
 let clear_delivery (t : t) : t = Input.clear "delivery" t
 
-(** [clear_metafields t] is [t] with [metafields] set to [null]. *)
+(** [clear_metafields t] is [t] with the field [metafields] set to [null], whatever [make] gave it. This is not the same as leaving [~metafields] out of [make]: see {!make}. *)
 let clear_metafields (t : t) : t = Input.clear "metafields" t
 
-(** [clear_source_name t] is [t] with [sourceName] set to [null]. *)
+(** [clear_source_name t] is [t] with the field [sourceName] set to [null], whatever [make] gave it. This is not the same as leaving [~source_name] out of [make]: see {!make}. *)
 let clear_source_name (t : t) : t = Input.clear "sourceName" t

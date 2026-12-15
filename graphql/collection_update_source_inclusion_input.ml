@@ -8,6 +8,8 @@ type t = Types.collection_update_source_inclusion_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make () |> clear_match_type]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [match_type]: Whether products must match all or any of the conditions.}
  {- [conditions_to_create]: The conditions to create for the source.}
@@ -35,20 +37,20 @@ let make ?match_type ?conditions_to_create ?conditions_to_delete
           : Types.collection_inclusion_product_selection_input list option);
     ]
 
-(** [clear_match_type t] is [t] with [matchType] set to [null]. *)
+(** [clear_match_type t] is [t] with the field [matchType] set to [null], whatever [make] gave it. This is not the same as leaving [~match_type] out of [make]: see {!make}. *)
 let clear_match_type (t : t) : t = Input.clear "matchType" t
 
-(** [clear_conditions_to_create t] is [t] with [conditionsToCreate] set to [null]. *)
+(** [clear_conditions_to_create t] is [t] with the field [conditionsToCreate] set to [null], whatever [make] gave it. This is not the same as leaving [~conditions_to_create] out of [make]: see {!make}. *)
 let clear_conditions_to_create (t : t) : t = Input.clear "conditionsToCreate" t
 
-(** [clear_conditions_to_delete t] is [t] with [conditionsToDelete] set to [null]. *)
+(** [clear_conditions_to_delete t] is [t] with the field [conditionsToDelete] set to [null], whatever [make] gave it. This is not the same as leaving [~conditions_to_delete] out of [make]: see {!make}. *)
 let clear_conditions_to_delete (t : t) : t = Input.clear "conditionsToDelete" t
 
-(** [clear_conditions_to_update t] is [t] with [conditionsToUpdate] set to [null]. *)
+(** [clear_conditions_to_update t] is [t] with the field [conditionsToUpdate] set to [null], whatever [make] gave it. This is not the same as leaving [~conditions_to_update] out of [make]: see {!make}. *)
 let clear_conditions_to_update (t : t) : t = Input.clear "conditionsToUpdate" t
 
-(** [clear_selections_to_add t] is [t] with [selectionsToAdd] set to [null]. *)
+(** [clear_selections_to_add t] is [t] with the field [selectionsToAdd] set to [null], whatever [make] gave it. This is not the same as leaving [~selections_to_add] out of [make]: see {!make}. *)
 let clear_selections_to_add (t : t) : t = Input.clear "selectionsToAdd" t
 
-(** [clear_selections_to_remove t] is [t] with [selectionsToRemove] set to [null]. *)
+(** [clear_selections_to_remove t] is [t] with the field [selectionsToRemove] set to [null], whatever [make] gave it. This is not the same as leaving [~selections_to_remove] out of [make]: see {!make}. *)
 let clear_selections_to_remove (t : t) : t = Input.clear "selectionsToRemove" t

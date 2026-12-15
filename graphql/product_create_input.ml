@@ -8,6 +8,8 @@ type t = Types.product_create_input
 
 (** [make ()] is the input object with the fields given.
 
+A field whose argument is not given is left out of the object. To send it as [null] instead, pass the object to the field's [clear_] function: [make () |> clear_description_html]. The two differ: a mutation that updates an object often keeps a value whose field is left out, and erases one whose field is [null].
+
 {ul
  {- [description_html]: The description of the product, with HTML tags. For example, the description might include bold [<strong></strong>] and italic [<i></i>] text.}
  {- [handle]: A unique, human-readable string that's used to identify the product in URLs. A handle can contain letters, hyphens ([-]), and numbers, but no spaces. If no handle is explicitly provided, then the title is used to construct the product's handle. For example, if a product is titled "Black Sunglasses" and no handle is provided, then the handle [black-sunglasses] is generated (unless that handle is already taken, in which case a suffix is added to make the handle unique).}
@@ -59,59 +61,59 @@ let make ?description_html ?handle ?seo ?product_type ?tags ?template_suffix
         (claim_ownership : Types.product_claim_ownership_input option);
     ]
 
-(** [clear_description_html t] is [t] with [descriptionHtml] set to [null]. *)
+(** [clear_description_html t] is [t] with the field [descriptionHtml] set to [null], whatever [make] gave it. This is not the same as leaving [~description_html] out of [make]: see {!make}. *)
 let clear_description_html (t : t) : t = Input.clear "descriptionHtml" t
 
-(** [clear_handle t] is [t] with [handle] set to [null]. *)
+(** [clear_handle t] is [t] with the field [handle] set to [null], whatever [make] gave it. This is not the same as leaving [~handle] out of [make]: see {!make}. *)
 let clear_handle (t : t) : t = Input.clear "handle" t
 
-(** [clear_seo t] is [t] with [seo] set to [null]. *)
+(** [clear_seo t] is [t] with the field [seo] set to [null], whatever [make] gave it. This is not the same as leaving [~seo] out of [make]: see {!make}. *)
 let clear_seo (t : t) : t = Input.clear "seo" t
 
-(** [clear_product_type t] is [t] with [productType] set to [null]. *)
+(** [clear_product_type t] is [t] with the field [productType] set to [null], whatever [make] gave it. This is not the same as leaving [~product_type] out of [make]: see {!make}. *)
 let clear_product_type (t : t) : t = Input.clear "productType" t
 
-(** [clear_tags t] is [t] with [tags] set to [null]. *)
+(** [clear_tags t] is [t] with the field [tags] set to [null], whatever [make] gave it. This is not the same as leaving [~tags] out of [make]: see {!make}. *)
 let clear_tags (t : t) : t = Input.clear "tags" t
 
-(** [clear_template_suffix t] is [t] with [templateSuffix] set to [null]. *)
+(** [clear_template_suffix t] is [t] with the field [templateSuffix] set to [null], whatever [make] gave it. This is not the same as leaving [~template_suffix] out of [make]: see {!make}. *)
 let clear_template_suffix (t : t) : t = Input.clear "templateSuffix" t
 
-(** [clear_gift_card_template_suffix t] is [t] with [giftCardTemplateSuffix] set to [null]. *)
+(** [clear_gift_card_template_suffix t] is [t] with the field [giftCardTemplateSuffix] set to [null], whatever [make] gave it. This is not the same as leaving [~gift_card_template_suffix] out of [make]: see {!make}. *)
 let clear_gift_card_template_suffix (t : t) : t =
   Input.clear "giftCardTemplateSuffix" t
 
-(** [clear_title t] is [t] with [title] set to [null]. *)
+(** [clear_title t] is [t] with the field [title] set to [null], whatever [make] gave it. This is not the same as leaving [~title] out of [make]: see {!make}. *)
 let clear_title (t : t) : t = Input.clear "title" t
 
-(** [clear_vendor t] is [t] with [vendor] set to [null]. *)
+(** [clear_vendor t] is [t] with the field [vendor] set to [null], whatever [make] gave it. This is not the same as leaving [~vendor] out of [make]: see {!make}. *)
 let clear_vendor (t : t) : t = Input.clear "vendor" t
 
-(** [clear_category t] is [t] with [category] set to [null]. *)
+(** [clear_category t] is [t] with the field [category] set to [null], whatever [make] gave it. This is not the same as leaving [~category] out of [make]: see {!make}. *)
 let clear_category (t : t) : t = Input.clear "category" t
 
-(** [clear_gift_card t] is [t] with [giftCard] set to [null]. *)
+(** [clear_gift_card t] is [t] with the field [giftCard] set to [null], whatever [make] gave it. This is not the same as leaving [~gift_card] out of [make]: see {!make}. *)
 let clear_gift_card (t : t) : t = Input.clear "giftCard" t
 
-(** [clear_collections_to_join t] is [t] with [collectionsToJoin] set to [null]. *)
+(** [clear_collections_to_join t] is [t] with the field [collectionsToJoin] set to [null], whatever [make] gave it. This is not the same as leaving [~collections_to_join] out of [make]: see {!make}. *)
 let clear_collections_to_join (t : t) : t = Input.clear "collectionsToJoin" t
 
-(** [clear_combined_listing_role t] is [t] with [combinedListingRole] set to [null]. *)
+(** [clear_combined_listing_role t] is [t] with the field [combinedListingRole] set to [null], whatever [make] gave it. This is not the same as leaving [~combined_listing_role] out of [make]: see {!make}. *)
 let clear_combined_listing_role (t : t) : t =
   Input.clear "combinedListingRole" t
 
-(** [clear_metafields t] is [t] with [metafields] set to [null]. *)
+(** [clear_metafields t] is [t] with the field [metafields] set to [null], whatever [make] gave it. This is not the same as leaving [~metafields] out of [make]: see {!make}. *)
 let clear_metafields (t : t) : t = Input.clear "metafields" t
 
-(** [clear_product_options t] is [t] with [productOptions] set to [null]. *)
+(** [clear_product_options t] is [t] with the field [productOptions] set to [null], whatever [make] gave it. This is not the same as leaving [~product_options] out of [make]: see {!make}. *)
 let clear_product_options (t : t) : t = Input.clear "productOptions" t
 
-(** [clear_status t] is [t] with [status] set to [null]. *)
+(** [clear_status t] is [t] with the field [status] set to [null], whatever [make] gave it. This is not the same as leaving [~status] out of [make]: see {!make}. *)
 let clear_status (t : t) : t = Input.clear "status" t
 
-(** [clear_requires_selling_plan t] is [t] with [requiresSellingPlan] set to [null]. *)
+(** [clear_requires_selling_plan t] is [t] with the field [requiresSellingPlan] set to [null], whatever [make] gave it. This is not the same as leaving [~requires_selling_plan] out of [make]: see {!make}. *)
 let clear_requires_selling_plan (t : t) : t =
   Input.clear "requiresSellingPlan" t
 
-(** [clear_claim_ownership t] is [t] with [claimOwnership] set to [null]. *)
+(** [clear_claim_ownership t] is [t] with the field [claimOwnership] set to [null], whatever [make] gave it. This is not the same as leaving [~claim_ownership] out of [make]: see {!make}. *)
 let clear_claim_ownership (t : t) : t = Input.clear "claimOwnership" t
