@@ -72,11 +72,11 @@ let failing f =
   Monitor.try_with ~extract_exn:true f >>| function
   | Ok r -> r
   | Error (Error e) ->
-      Result.Error (Graphql_select_openapi.failure e :> B.failure)
+      Result.Error (Graphql_select_openapi.Failure.of_error e :> B.failure)
   | Error e -> raise e
 
 let bulk_query ?deadline ?backoff client query codec f acc =
-  Graphql.run client (B.start query) >>= fun r ->
+  Graphql.run (Graphql.Client.make client) (B.start query) >>= fun r ->
   match B.started r with
   | Error e -> return (Result.Error e)
   | Ok op ->
@@ -84,7 +84,7 @@ let bulk_query ?deadline ?backoff client query codec f acc =
 
 let bulk_mutation ?deadline ?backoff ?client_identifier client mutation
     variables codec f acc =
-  Graphql.run client (B.stage ()) >>= fun r ->
+  Graphql.run (Graphql.Client.make client) (B.stage ()) >>= fun r ->
   match B.staged r with
   | Error e -> return (Result.Error e)
   | Ok target ->
@@ -97,7 +97,8 @@ let bulk_mutation ?deadline ?backoff ?client_identifier client mutation
             (Openapi_runtime.with_idempotent true
                (B.upload target (B.jsonl Jsont.json variables)))
           >>= fun (_ : string) ->
-          Graphql.run client
+          Graphql.run
+            (Graphql.Client.make client)
             (B.run_mutation ?client_identifier ~mutation
                (B.staged_upload_path target))
           >>= fun r ->

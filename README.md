@@ -91,18 +91,21 @@ let query =
   (shop, titles)
 
 let () =
-  let client = Shopify_lwt.from_env () in
-  match Lwt_main.run (Shopify_lwt.Graphql.query client query) with
+  let graphql = Shopify_lwt.Graphql.Client.make (Shopify_lwt.from_env ()) in
+  match Lwt_main.run (Shopify_lwt.Graphql.query graphql query) with
   | Ok (shop, titles) ->
       print_endline shop;
       List.iter (Printf.printf "- %s\n") titles
-  | Error e -> Format.eprintf "%a@." Graphql_select_openapi.pp_failure e
+  | Error e -> Format.eprintf "%a@." Graphql_select_openapi.Failure.pp e
 ```
 
 `let+` and `and+` put fields together into one query, sent as one
-request, and their results into one value. `Shopify_lwt.Graphql.query`
-sends it to the shop's endpoint and gives `Ok` with the data, or `Error`
-when the request fails or the API rejects the query.
+request, and their results into one value.
+`Shopify_lwt.Graphql.Client.make` makes a GraphQL client from a client,
+whose shop, token, retries and pacing it uses.
+`Shopify_lwt.Graphql.query` sends the query to the shop's endpoint and
+gives `Ok` with the data, or `Error` when the request fails or the API
+rejects the query.
 
 `from_env` reads the shop in `SHOPIFY_SHOP`, such as `my-store` for
 `my-store.myshopify.com`, and the token in `SHOPIFY_ACCESS_TOKEN`, or
@@ -165,11 +168,11 @@ of a connection field ending in `_paged` gives a page that knows how to
 ask for the next one, and `Graphql.drain` asks for them all:
 
 ```ocaml
-let all_titles client =
+let all_titles graphql =
   let open Lwt.Syntax in
-  let* first = Shopify_lwt.Graphql.query client (S.Query.products_paged ~first:100 S.Product.title) in
+  let* first = Shopify_lwt.Graphql.query graphql (S.Query.products_paged ~first:100 S.Product.title) in
   match first with
-  | Ok page -> Shopify_lwt.Graphql.drain client page
+  | Ok page -> Shopify_lwt.Graphql.drain graphql page
   | Error e -> Lwt.return (Error e)
 ```
 
@@ -184,8 +187,8 @@ products named by a list of handles, in one round: a request for every
 ten handles.
 
 ```ocaml
-let by_handles client handles =
-  Shopify_lwt.Graphql.fetch client
+let by_handles graphql handles =
+  Shopify_lwt.Graphql.fetch graphql
     Graphql_select_openapi.Fetch.(
       map_p
         (fun handle ->
@@ -209,7 +212,7 @@ change, such as a title missing. These are data, not failures: read
 them.
 
 ```ocaml
-let create_product client title =
+let create_product graphql title =
   let open Graphql_select.Selection in
   let mutation =
     S.Mutation.product_create
@@ -223,8 +226,8 @@ let create_product client title =
       | Ok (Some (Some id, [])) -> Ok (Graphql_select.Id.to_string id)
       | Ok (Some (_, errors)) -> Error (String.concat "; " errors)
       | Ok None -> Error "no answer"
-      | Error e -> Error (Format.asprintf "%a" Graphql_select_openapi.pp_failure e))
-    (Shopify_lwt.Graphql.mutation client mutation)
+      | Error e -> Error (Format.asprintf "%a" Graphql_select_openapi.Failure.pp e))
+    (Shopify_lwt.Graphql.mutation graphql mutation)
 ```
 
 Some input types take exactly one of their fields, such as the ways to
@@ -233,8 +236,8 @@ input objects, and they have a function for each field rather than a
 `make`, so that a mutation cannot be given none or two:
 
 ```ocaml
-let archive_product client handle =
-  Shopify_lwt.Graphql.mutation client
+let archive_product graphql handle =
+  Shopify_lwt.Graphql.mutation graphql
     (S.Mutation.product_update
        ~identifier:(S.Product_update_identifiers.handle handle)
        ~product:(S.Product_update_input.make ~status:`ARCHIVED ())
@@ -399,10 +402,10 @@ and a clock:
 let eio_shop () =
   Eio_main.run @@ fun env ->
   let conn = Openapi_eio.make ~net:(Eio.Stdenv.net env) ~clock:(Eio.Stdenv.clock env) () in
-  let client = Shopify_eio.from_env conn in
-  match Shopify_eio.Graphql.query client (S.Query.shop S.Shop.name) with
+  let graphql = Shopify_eio.Graphql.Client.make (Shopify_eio.from_env conn) in
+  match Shopify_eio.Graphql.query graphql (S.Query.shop S.Shop.name) with
   | Ok name -> print_endline name
-  | Error e -> Format.eprintf "%a@." Graphql_select_openapi.pp_failure e
+  | Error e -> Format.eprintf "%a@." Graphql_select_openapi.Failure.pp e
 ```
 
 ### The Storefront API
@@ -417,7 +420,7 @@ module, with its own client:
 module F = Shopify_storefront
 
 let for_sale () =
-  let client = Shopify_lwt.Storefront.Client.from_env () in
+  let graphql = Shopify_lwt.Storefront.(Graphql.Client.make (Client.from_env ())) in
   let open Graphql_select.Selection in
   let product =
     let+ title = F.Product.title
@@ -425,12 +428,12 @@ let for_sale () =
     (title, price)
   in
   let open Lwt.Syntax in
-  let* r = Shopify_lwt.Storefront.Graphql.query client (F.Query.products_paged ~first:10 product) in
-  let+ r = match r with Ok page -> Shopify_lwt.Storefront.Graphql.drain client page | Error e -> Lwt.return (Error e) in
+  let* r = Shopify_lwt.Storefront.Graphql.query graphql (F.Query.products_paged ~first:10 product) in
+  let+ r = match r with Ok page -> Shopify_lwt.Storefront.Graphql.drain graphql page | Error e -> Lwt.return (Error e) in
   match r with
   | Ok products ->
       List.iter (fun (title, F.Types.Decimal price) -> Printf.printf "%s, from %s\n" title price) products
-  | Error e -> Format.eprintf "%a@." Graphql_select_openapi.pp_failure e
+  | Error e -> Format.eprintf "%a@." Graphql_select_openapi.Failure.pp e
 ```
 
 Products, collections, search, pages and blogs, and the cart need no
@@ -463,8 +466,8 @@ language, for the whole query, and for the queries of its next pages
 too:
 
 ```ocaml
-let in_japan client =
-  Shopify_lwt.Storefront.Graphql.query client
+let in_japan graphql =
+  Shopify_lwt.Storefront.Graphql.query graphql
     (F.Query.in_context ~country:`JP ~language:`JA (F.Query.products_paged ~first:10 F.Product.title))
 ```
 

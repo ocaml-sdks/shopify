@@ -59,7 +59,8 @@ let delete client id =
   let input =
     S.Product_delete_input.make ~id:(Graphql_select.Id.of_string id) ()
   in
-  Shopify_lwt.Graphql.mutation client
+  Shopify_lwt.Graphql.mutation
+    (Shopify_lwt.Graphql.Client.make client)
     (S.Mutation.product_delete ~input
        (let+ deleted = S.Product_delete_payload.deleted_product_id
         and+ errors =
@@ -117,7 +118,7 @@ let main () =
             | Ok None -> print_endline "  not deleted: no answer"
             | Error e ->
                 Format.printf "  not deleted: %a@."
-                  Graphql_select_openapi.pp_failure e)
+                  Graphql_select_openapi.Failure.pp e)
           created
       in
       Lwt.return_unit

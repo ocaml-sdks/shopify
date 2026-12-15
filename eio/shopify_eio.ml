@@ -66,17 +66,20 @@ let bulk_results ?deadline ?backoff client (op : B.operation) codec f acc =
 
 let failing f =
   try f ()
-  with Error e -> Result.Error (Graphql_select_openapi.failure e :> B.failure)
+  with Error e ->
+    Result.Error (Graphql_select_openapi.Failure.of_error e :> B.failure)
 
 let bulk_query ?deadline ?backoff client query codec f acc =
-  match B.started (Graphql.run client (B.start query)) with
+  match
+    B.started (Graphql.run (Graphql.Client.make client) (B.start query))
+  with
   | Error e -> Result.Error e
   | Ok op ->
       failing (fun () -> bulk_results ?deadline ?backoff client op codec f acc)
 
 let bulk_mutation ?deadline ?backoff ?client_identifier client mutation
     variables codec f acc =
-  match B.staged (Graphql.run client (B.stage ())) with
+  match B.staged (Graphql.run (Graphql.Client.make client) (B.stage ())) with
   | Error e -> Result.Error e
   | Ok target ->
       failing (fun () ->
@@ -91,7 +94,8 @@ let bulk_mutation ?deadline ?backoff ?client_identifier client mutation
           in
           match
             B.started
-              (Graphql.run client
+              (Graphql.run
+                 (Graphql.Client.make client)
                  (B.run_mutation ?client_identifier ~mutation
                     (B.staged_upload_path target)))
           with

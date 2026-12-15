@@ -9,6 +9,7 @@ let () =
     Openapi_eio.make ~net:(Eio.Stdenv.net env) ~clock:(Eio.Stdenv.clock env) ()
   in
   let client = Shopify_eio.Client.from_env conn in
+  let graphql = G.Client.make client in
   let hits name =
     let base = Option.get (Sys.getenv_opt "SHOPIFY_CHECK_SERVER") in
     let client =
@@ -37,25 +38,26 @@ let () =
     | Ok l -> mutation_lines l
     | Error e -> failure e
   in
-  line "shop" (show shop_line (G.query client shop));
-  line "products count" (show count_line (G.query client product_count));
+  line "shop" (show shop_line (G.query graphql shop));
+  line "products count" (show count_line (G.query graphql product_count));
   let r =
-    match G.query client products with
-    | Ok page -> G.drain client page
+    match G.query graphql products with
+    | Ok page -> G.drain graphql page
     | Error e -> Error e
   in
   line "products, every page" (show (String.concat ", ") r);
   let start = Unix.gettimeofday () in
-  let r = G.query ~operation_name:"throttled_eio" client shop in
+  let r = G.query ~operation_name:"throttled_eio" graphql shop in
   line "throttled once"
     (show
        (fun s ->
          shop_line s ^ ", " ^ waited ~start ~stop:(Unix.gettimeofday ()))
        r);
-  let r = G.query ~operation_name:"too_costly_eio" client shop in
+  let r = G.query ~operation_name:"too_costly_eio" graphql shop in
   line "too costly" (show shop_line r ^ ", requests: " ^ hits "too_costly_eio");
   line "a wrong token"
-    (show shop_line (G.query (Shopify_eio.Client.make wrong_token conn) shop));
+    (show shop_line
+       (G.query (G.Client.make (Shopify_eio.Client.make wrong_token conn)) shop));
   line "bulk query"
     (bulk
        "{ products { edges { node { id title variants { edges { node { id \
@@ -72,9 +74,9 @@ let () =
       (Openapi_runner.Headers []) conn
   in
   let client = app_client (app "app_eio") in
-  let r = G.query client shop in
+  let r = G.query graphql shop in
   line "an app's token" (show shop_line r ^ ", tokens: " ^ hits "grant_app_eio");
-  let r = G.query ~operation_name:"revoke_eio" client shop in
+  let r = G.query ~operation_name:"revoke_eio" graphql shop in
   line "an app's token, revoked"
     (show shop_line r ^ ", tokens: " ^ hits "grant_app_eio");
   line "bulk query, an app's token"
@@ -83,14 +85,18 @@ let () =
         title } } } } } } }");
   line "an app with a wrong secret"
     (show shop_line
-       (G.query (app_client (app ~secret:false "app_eio_wrong")) shop));
+       (G.query
+          (G.Client.make (app_client (app ~secret:false "app_eio_wrong")))
+          shop));
   let r =
-    G.query (Shopify_eio.from_env ~getenv:(app_env "env_eio") conn) shop
+    G.query
+      (G.Client.make (Shopify_eio.from_env ~getenv:(app_env "env_eio") conn))
+      shop
   in
   line "an app, from the environment"
     (show shop_line r ^ ", tokens: " ^ hits "grant_env_eio");
   let module SF = Shopify_eio.Storefront in
-  let client = SF.Client.from_env conn in
+  let client = SF.Graphql.Client.make (SF.Client.from_env conn) in
   line "storefront" (show Fun.id (SF.Graphql.query client storefront_shop));
   let r =
     match SF.Graphql.query client storefront_products with
@@ -106,16 +112,19 @@ let () =
   line "storefront products, in France" (show (String.concat ", ") r);
   line "storefront, a public token"
     (show Fun.id
-       (SF.Graphql.query (SF.Client.make public_token conn) storefront_shop));
+       (SF.Graphql.query
+          (SF.Graphql.Client.make (SF.Client.make public_token conn))
+          storefront_shop));
   let r =
     SF.Graphql.run
-      (SF.Client.make private_token conn)
+      (SF.Graphql.Client.make (SF.Client.make private_token conn))
       (Shopify_api.Storefront.query_op ~buyer_ip:"203.0.113.7" storefront_shop)
   in
   line "storefront, a private token" (show Fun.id r);
   let r =
     SF.Graphql.query
-      (SF.Client.make ~headers:[ buyer "198.51.100.4" ] private_token conn)
+      (SF.Graphql.Client.make
+         (SF.Client.make ~headers:[ buyer "198.51.100.4" ] private_token conn))
       storefront_shop
   in
   line "storefront, a buyer's client" (show Fun.id r);

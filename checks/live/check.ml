@@ -28,28 +28,29 @@ let client () =
 
 let main () =
   let client = client () in
+  let graphql = Shopify_lwt.Graphql.Client.make client in
   let* currency =
     Lwt.map (get "shop")
-      (Shopify_lwt.Graphql.query client (S.Query.shop S.Shop.currency_code))
+      (Shopify_lwt.Graphql.query graphql (S.Query.shop S.Shop.currency_code))
   in
   Printf.printf "shop: currency %s, API version %s\n"
     (S.Currency_code.to_string currency)
     Shopify_api.version;
   let* count =
     Lwt.map (get "productsCount")
-      (Shopify_lwt.Graphql.query client (S.Query.products_count S.Count.count))
+      (Shopify_lwt.Graphql.query graphql (S.Query.products_count S.Count.count))
   in
   let count = Option.value count ~default:(-1) in
   Printf.printf "products: %d\n" count;
   let* first =
     Lwt.map (get "products")
-      (Shopify_lwt.Graphql.query client
+      (Shopify_lwt.Graphql.query graphql
          (S.Query.products_paged ~first:3 S.Product.id))
   in
   let* ids =
     Lwt.map
       (get "products, the next pages")
-      (Shopify_lwt.Graphql.drain client first)
+      (Shopify_lwt.Graphql.drain graphql first)
   in
   Printf.printf "products, 3 a page: %d, %s\n" (List.length ids)
     (if List.length ids = count then "as many as the count"
@@ -62,8 +63,10 @@ let main () =
   (* The same products by their IDs, 2 to a request when there are a few,
      so that the chunks are seen. *)
   let* found =
-    Shopify_lwt.Graphql.lookup client
-      ~batch:(max 2 (List.length ids / 3))
+    Shopify_lwt.Graphql.lookup
+      (Shopify_lwt.Graphql.Client.with_
+         ~ids:(max 2 (List.length ids / 3))
+         graphql)
       (S.Product.lookup S.Product.id)
       ids
   in
@@ -87,7 +90,7 @@ let main () =
         let* handle =
           Lwt.map
             (get "the first product's handle")
-            (Shopify_lwt.Graphql.query client
+            (Shopify_lwt.Graphql.query graphql
                (S.Query.node ~id:first (S.Node.on_product S.Product.handle)))
         in
         let* by_handle =
@@ -96,7 +99,7 @@ let main () =
           | Some h ->
               Lwt.map
                 (get "a product by its handle")
-                (Shopify_lwt.Graphql.query client
+                (Shopify_lwt.Graphql.query graphql
                    (S.Query.product_by_identifier
                       ~identifier:(S.Product_identifier_input.handle h)
                       S.Product.id))

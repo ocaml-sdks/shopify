@@ -40,8 +40,9 @@ let main () =
     | _, Some t when String.trim t <> "" -> "token: SHOPIFY_STOREFRONT_TOKEN"
     | _ -> "token: none");
   let client = SF.Client.from_env () in
+  let graphql = SF.Graphql.Client.make client in
   let* r =
-    SF.Graphql.query client
+    SF.Graphql.query graphql
       (F.Query.shop (F.Shop.payment_settings F.Payment_settings.currency_code))
   in
   (match r with
@@ -50,10 +51,12 @@ let main () =
         (F.Currency_code.to_string c)
         Shopify_api.version
   | Error e -> failed "shop" e);
-  let* r = SF.Graphql.query client (F.Query.products_paged ~first:10 product) in
+  let* r =
+    SF.Graphql.query graphql (F.Query.products_paged ~first:10 product)
+  in
   let* r =
     match r with
-    | Ok page -> SF.Graphql.drain client page
+    | Ok page -> SF.Graphql.drain graphql page
     | Error e -> Lwt.return (Error e)
   in
   (match r with
@@ -82,7 +85,7 @@ let main () =
                   ", first price in " ^ F.Currency_code.to_string c
               | [] -> "")
         | Error e -> failed ("in " ^ name) e)
-      (SF.Graphql.query client
+      (SF.Graphql.query graphql
          (F.Query.in_context ~country
             (F.Query.products_paged ~first:10 product)))
   in

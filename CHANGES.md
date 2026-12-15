@@ -29,7 +29,7 @@ The first version.
   prices of a country, or the text of a language, on every page.
 - `shopify-api-lwt`, `shopify-api-eio` and `shopify-api-async`: the
   runners, with typed queries and mutations sent to the shop's endpoint
-  (`Graphql`), pages followed (`drain`, and `drain_all` for many
+  by a GraphQL client (`Graphql.Client.make`), pages followed (`drain`, and `drain_all` for many
   connections, with their next pages in one request), objects by their
   IDs (`Graphql.lookup`, with a type module's `lookup`, such as
   `Product.lookup`), queries that depend on each other's results in

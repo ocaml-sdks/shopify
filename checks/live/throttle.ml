@@ -44,6 +44,7 @@ let main () =
     | _ -> ()
   in
   let client = Shopify_lwt.from_env ~log () in
+  let graphql = Shopify_lwt.Graphql.Client.make client in
   (* The costliest of a few sizes that Shopify takes, under its limit of
      1,000 points for one query. *)
   let sizes =
@@ -84,7 +85,7 @@ let main () =
   let start = Unix.gettimeofday () in
   let+ results =
     Lwt_list.map_p
-      (fun _ -> Shopify_lwt.Graphql.query client (query n m))
+      (fun _ -> Shopify_lwt.Graphql.query graphql (query n m))
       (List.init concurrent Fun.id)
   in
   let ok = List.length (List.filter Result.is_ok results) in
@@ -95,7 +96,7 @@ let main () =
     (function
       | Ok _ -> ()
       | Error f ->
-          Format.printf "  failed: %a@." Graphql_select_openapi.pp_failure f)
+          Format.printf "  failed: %a@." Graphql_select_openapi.Failure.pp f)
     results;
   if !throttled = 0 then print_endline "none throttled?!"
 

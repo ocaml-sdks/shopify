@@ -486,142 +486,19 @@ val classify :
     query that costs more than any bucket allows fails at once, with the
     code [MAX_COST_EXCEEDED]. *)
 
-(** Typed queries and mutations sent to the GraphQL endpoint ({!path}),
-    with any runner.
+(** Typed queries and mutations sent to the GraphQL endpoint, with any
+    runner: the functions of [Graphql_select_openapi.Make (Runner)].
 
-    These are the functions of [Graphql_select_openapi.Make (Runner)],
-    whose [path] is {!path} by default. *)
-module Graphql (Runner : Openapi_runner.RUNNER) : sig
-  val fold_connection :
-    Runner.client ->
-    ?base_url:string ->
-    ?path:string ->
-    ?operation_name:string ->
-    ?variables:(string * Jsont.json) list ->
-    ?cursor:string ->
-    query:string ->
-    'a Jsont.t ->
-    connection:('a -> 'item list * Graphql_select.Connection.page_info) ->
-    ('acc -> 'item list -> 'acc Runner.Io.t) ->
-    'acc ->
-    ( 'acc,
-      [ `Request of Openapi_runner.error
-      | `Graphql of Graphql_select.Response.error list ] )
-    result
-    Runner.Io.t
-
-  val run :
-    Runner.client ->
-    ('a, Graphql_select.Error.t) result Openapi_runtime.op ->
-    ('a, Graphql_select_openapi.failure) result Runner.Io.t
-
-  val query :
-    Runner.client ->
-    ?base_url:string ->
-    ?path:string ->
-    ?compact:bool ->
-    ?operation_name:string ->
-    'a Graphql_select.Query.t ->
-    ('a, Graphql_select_openapi.failure) result Runner.Io.t
-
-  val mutation :
-    Runner.client ->
-    ?base_url:string ->
-    ?path:string ->
-    ?compact:bool ->
-    ?operation_name:string ->
-    'a Graphql_select.Mutation.t ->
-    ('a, Graphql_select_openapi.failure) result Runner.Io.t
-
-  val fold_pages :
-    Runner.client ->
-    ?base_url:string ->
-    ?path:string ->
-    ?compact:bool ->
-    ?operation_name:string ->
-    ?after:string ->
-    (string option ->
-    ('items * Graphql_select.Connection.page_info) Graphql_select.Query.t) ->
-    ('acc -> 'items -> 'acc Runner.Io.t) ->
-    'acc ->
-    ('acc, Graphql_select_openapi.failure) result Runner.Io.t
-
-  val fold_next :
-    Runner.client ->
-    ?base_url:string ->
-    ?path:string ->
-    ?compact:bool ->
-    ?operation_name:string ->
-    'a Graphql_select.Page.t ->
-    ('acc -> 'a list -> 'acc Runner.Io.t) ->
-    'acc ->
-    ('acc, Graphql_select_openapi.failure) result Runner.Io.t
-
-  val drain :
-    Runner.client ->
-    ?base_url:string ->
-    ?path:string ->
-    ?compact:bool ->
-    ?operation_name:string ->
-    'a Graphql_select.Page.t ->
-    ('a list, Graphql_select_openapi.failure) result Runner.Io.t
-
-  val drain_all :
-    Runner.client ->
-    ?base_url:string ->
-    ?path:string ->
-    ?compact:bool ->
-    ?operation_name:string ->
-    ?batch:int ->
-    ?cost:Graphql_select.Cost.t ->
-    'a Graphql_select.Page.t list ->
-    ('a list, Graphql_select_openapi.failure) result list Runner.Io.t
-  (** [drain_all client pages] drains each page of [pages], as {!drain}
-      does, with the next pages of a round sent together, [batch] queries
-      to a request, 10 by default. Shopify limits a request to a cost of
-      1,000 points: a request holds no more queries than [cost] allows,
-      by their estimates, Shopify's rule by default
-      ([Graphql_select.Cost.shopify]), and one that Shopify still refuses
-      is split in two and sent again. *)
-
-  val lookup :
-    Runner.client ->
-    ?base_url:string ->
-    ?path:string ->
-    ?compact:bool ->
-    ?operation_name:string ->
-    ?batch:int ->
-    ?cost:Graphql_select.Cost.t ->
-    ('k Graphql_select.Id.t list ->
-    ('a option, Graphql_select.Error.t) result list Graphql_select.Query.t) ->
-    'k Graphql_select.Id.t list ->
-    ('a option, Graphql_select_openapi.failure) result list Runner.Io.t
-  (** [lookup client nodes ids] is the result of each ID of [ids], from
-      the queries [nodes chunk], with [nodes] the [lookup] of a type
-      module, such as [Product.lookup Product.title], and [chunk] up to
-      [batch] of the IDs, 100 by default. A chunk that would cost more
-      than [cost] allows, Shopify's rule by default, is halved before it
-      is sent, and a request that Shopify still refuses is split in two
-      and sent again. *)
-
-  val fetch :
-    Runner.client ->
-    ?base_url:string ->
-    ?path:string ->
-    ?compact:bool ->
-    ?operation_name:string ->
-    ?batch:int ->
-    ?ids:int ->
-    ?cost:Graphql_select.Cost.t ->
-    'a Graphql_select_openapi.Fetch.t ->
-    ('a, Graphql_select_openapi.failure) result Runner.Io.t
-  (** [fetch client t] runs [t], queries that depend on each other's
-      results, a round at a time: the queries of a round, [batch] to a
-      request, 10 by default, and its lookups by ID, [ids] to a [nodes]
-      field, 100 by default. A request holds no more than [cost] allows,
-      Shopify's rule by default, and one that Shopify still refuses is
-      split in two and sent again. *)
-end
+    They take a GraphQL client, which [Client.make runner] makes from a
+    runner's client, whose credentials, base URL, retries and pacing it
+    uses. Its path is {!path} by default. Shopify limits a request to a
+    cost of 1,000 points, so by default the client's [drain_all], [fetch]
+    and [lookup] put no more in a request than
+    [Graphql_select.Cost.shopify] allows, by their estimates; a request
+    that Shopify still refuses is split in two and sent again.
+    [Client.make ~cost] gives another rule. *)
+module Graphql (Runner : Openapi_runner.RUNNER) :
+    module type of Graphql_select_openapi.Make (Runner)
 
 (** The parts of a bulk query, which each runner's [bulk_query] puts
     together.

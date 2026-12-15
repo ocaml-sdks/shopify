@@ -867,48 +867,15 @@ module Webhook = struct
 end
 
 module Graphql (Runner : Openapi_runner.RUNNER) = struct
-  module G = Graphql_select_openapi.Make (Runner)
+  include Graphql_select_openapi.Make (Runner)
 
-  let run = G.run
+  module Client = struct
+    include Client
 
-  let query client ?base_url ?(path = path) ?compact ?operation_name q =
-    G.query client ?base_url ~path ?compact ?operation_name q
-
-  let mutation client ?base_url ?(path = path) ?compact ?operation_name m =
-    G.mutation client ?base_url ~path ?compact ?operation_name m
-
-  let fold_connection client ?base_url ?(path = path) ?operation_name ?variables
-      ?cursor ~query data ~connection f acc =
-    G.fold_connection client ?base_url ~path ?operation_name ?variables ?cursor
-      ~query data ~connection f acc
-
-  let fold_pages client ?base_url ?(path = path) ?compact ?operation_name ?after
-      query f acc =
-    G.fold_pages client ?base_url ~path ?compact ?operation_name ?after query f
-      acc
-
-  let fold_next client ?base_url ?(path = path) ?compact ?operation_name page f
-      acc =
-    G.fold_next client ?base_url ~path ?compact ?operation_name page f acc
-
-  let drain client ?base_url ?(path = path) ?compact ?operation_name page =
-    G.drain client ?base_url ~path ?compact ?operation_name page
-
-  let cost = Graphql_select.Cost.shopify ()
-
-  let drain_all client ?base_url ?(path = path) ?compact ?operation_name ?batch
-      ?(cost = cost) pages =
-    G.drain_all client ?base_url ~path ?compact ?operation_name ?batch ~cost
-      pages
-
-  let lookup client ?base_url ?(path = path) ?compact ?operation_name ?batch
-      ?(cost = cost) nodes ids =
-    G.lookup client ?base_url ~path ?compact ?operation_name ?batch ~cost nodes
-      ids
-
-  let fetch client ?base_url ?(path = path) ?compact ?operation_name ?batch ?ids
-      ?(cost = cost) t =
-    G.fetch client ?base_url ~path ?compact ?operation_name ?batch ?ids ~cost t
+    let make ?(path = path) ?compact ?batch ?ids
+        ?(cost = Graphql_select.Cost.shopify ()) ?on_budget runner =
+      make ~path ?compact ?batch ?ids ~cost ?on_budget runner
+  end
 end
 
 module Bulk = struct
@@ -1076,7 +1043,7 @@ module Bulk = struct
 
   let pp_failure ppf : failure -> unit = function
     | #Graphql_select_openapi.failure as f ->
-        Graphql_select_openapi.pp_failure ppf f
+        Graphql_select_openapi.Failure.pp ppf f
     | `User_errors l ->
         Format.fprintf ppf "the bulk operation was refused: %s"
           (String.concat "; "

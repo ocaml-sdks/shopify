@@ -77,12 +77,12 @@ let failing f =
   Lwt.catch f (function
     | Error e ->
         Lwt.return
-          (Result.Error (Graphql_select_openapi.failure e :> B.failure))
+          (Result.Error (Graphql_select_openapi.Failure.of_error e :> B.failure))
     | e -> Lwt.fail e)
 
 let bulk_query ?deadline ?backoff client query codec f acc =
   let open Lwt.Syntax in
-  let* r = Graphql.run client (B.start query) in
+  let* r = Graphql.run (Graphql.Client.make client) (B.start query) in
   match B.started r with
   | Error e -> Lwt.return (Result.Error e)
   | Ok op ->
@@ -91,7 +91,7 @@ let bulk_query ?deadline ?backoff client query codec f acc =
 let bulk_mutation ?deadline ?backoff ?client_identifier client mutation
     variables codec f acc =
   let open Lwt.Syntax in
-  let* r = Graphql.run client (B.stage ()) in
+  let* r = Graphql.run (Graphql.Client.make client) (B.stage ()) in
   match B.staged r with
   | Error e -> Lwt.return (Result.Error e)
   | Ok target ->
@@ -106,7 +106,8 @@ let bulk_mutation ?deadline ?backoff ?client_identifier client mutation
                  (B.upload target (B.jsonl Jsont.json variables)))
           in
           let* r =
-            Graphql.run client
+            Graphql.run
+              (Graphql.Client.make client)
               (B.run_mutation ?client_identifier ~mutation
                  (B.staged_upload_path target))
           in
