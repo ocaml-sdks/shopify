@@ -14,3 +14,10 @@
   Japan, without a market, the shop's euros. Not checked with a public
   token, nor with the buyer's IP address.
 - Release 0.1.0, after openapi-gen's and graphql-gen's.
+- The wait after a throttled query: `Shopify_api.classify` computes it
+  from the cost that the response reports (`Cost.wait`), because
+  openapi-gen 0.1.0's GraphQL rate-limit rules do not. openapi-gen's
+  main branch does (`Retry.graphql_rate_limits`, commit 313d965): once
+  the SDK depends on a release that has it, `classify` can be
+  `Graphql_select_openapi.classify` alone, and the checks of the wait
+  move with it.
