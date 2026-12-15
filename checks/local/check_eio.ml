@@ -74,6 +74,7 @@ let () =
       (Openapi_runner.Headers []) conn
   in
   let client = app_client (app "app_eio") in
+  let graphql = G.Client.make client in
   let r = G.query graphql shop in
   line "an app's token" (show shop_line r ^ ", tokens: " ^ hits "grant_app_eio");
   let r = G.query ~operation_name:"revoke_eio" graphql shop in

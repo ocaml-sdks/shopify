@@ -80,6 +80,7 @@ let () =
          (Openapi_runner.Headers [])
      in
      let client = app_client (app "app_lwt") in
+     let graphql = G.Client.make client in
      let* r = G.query graphql shop in
      let* n = hits "grant_app_lwt" in
      line "an app's token" (show shop_line r ^ ", tokens: " ^ n);

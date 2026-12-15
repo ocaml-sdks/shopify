@@ -77,6 +77,7 @@ let main () =
       (Openapi_runner.Headers [])
   in
   let client = app_client (app "app_async") in
+  let graphql = G.Client.make client in
   G.query graphql shop >>= fun r ->
   hits "grant_app_async" >>= fun n ->
   line "an app's token" (show shop_line r ^ ", tokens: " ^ n);
