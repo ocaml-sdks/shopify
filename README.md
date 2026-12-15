@@ -111,6 +111,9 @@ rejects the query.
 `my-store.myshopify.com`, and the token in `SHOPIFY_ACCESS_TOKEN`, or
 else an app's client ID and secret (see below). Set
 `SHOPIFY_LOG=debug` to see each request on stderr, without the token.
+`SHOPIFY_LOG=trace` also prints the bodies of requests and responses, the
+first 4 KB of each. They hold whatever the API exchanges, secrets
+included, so use `trace` to debug, not in logs that others read.
 
 ### An app's tokens
 
