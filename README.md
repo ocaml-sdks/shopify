@@ -36,11 +36,13 @@ The generators, the runtime and the runners are separate projects,
 
 ## Getting started
 
-The packages are not released yet. Pin them from this repository and
-from the generators':
+The packages are not released yet. Pin them from this repository, from
+the generators', and from navette, whose `navette-kit` openapi-gen's
+runtime uses:
 
 <!-- $MDX skip -->
 ```sh
+opam pin add -n navette-kit.0.1 git+https://github.com/ocaml-sdks/navette.git
 opam pin add -n git+https://github.com/ocaml-sdks/openapi-gen.git
 opam pin add -n git+https://github.com/ocaml-sdks/graphql-gen.git
 opam pin add -n git+https://github.com/ocaml-sdks/shopify.git
@@ -490,7 +492,7 @@ the bindings: update the bindings at least once a year.
 | `shopify-api` | `Shopify_graphql`, in `shopify-api.graphql`: the types of the API, for typed queries. `Shopify_storefront`, in `shopify-api.storefront`: those of the Storefront API. `Shopify_api`: the APIs' settings, their rate limits, and the parts of a bulk query |
 | `shopify-api-lwt` | The runner for Lwt: link `openapi-lwt-curl` or `openapi-lwt-cohttp` natively, or `openapi-lwt-js` in JavaScript |
 | `shopify-api-eio` | The runner for Eio (OCaml 5.1 or later) |
-| `shopify-api-async` | The runner for Async (OCaml 5.1 or later) |
+| `shopify-api-async` | The runner for Async (OCaml 5.1 or later): link `openapi-async-curl` |
 
 ## Binding more of the API
 

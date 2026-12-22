@@ -20,4 +20,4 @@
 (executable
  (name check_async)
  (modules check_async)
- (libraries local_check_common shopify_async openapi-runtime openapi-runtime.runner jsont async async_unix core_unix))
+ (libraries openapi-async-curl local_check_common shopify_async openapi-runtime openapi-runtime.runner jsont async async_unix core_unix))

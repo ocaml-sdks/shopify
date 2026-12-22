@@ -37,6 +37,9 @@ The first version.
   by Shopify's rule (`Graphql_select.Cost.shopify`), and `bulk_query`,
   which starts a bulk query, waits for it and reads its results as they
   come, without credentials.
+- A codec is built when it is first used, so that a program in
+  JavaScript or WebAssembly links only the codecs that it uses. A
+  program with Async links openapi-async's backend, `openapi-async-curl`.
 - An app's tokens, from its client ID and secret: `Shopify_api.app` and
   the runners' `app_credentials`, a credentials provider that asks for a
   token with OAuth's client credentials grant when a request first
