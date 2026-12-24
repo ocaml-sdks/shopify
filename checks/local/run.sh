@@ -1,7 +1,7 @@
 #!/bin/sh
 # checks/local/run.sh [PORT]: queries, a throttled query, bulk queries,
-# a bulk mutation and the Storefront API's queries through the Lwt
-# (libcurl), Eio and Async runners, against
+# a bulk mutation and the Storefront API's queries through the Lwt,
+# Eio and Async runners, against
 # server.py, a local stand-in for a shop. Each runner's output must be expected.txt.
 set -eu
 cd "$(dirname "$0")/../.."

@@ -8,4 +8,4 @@
 ; SHOPIFY_STOREFRONT_PRIVATE_TOKEN and SHOPIFY_STOREFRONT_TOKEN.
 (executables
  (names check bulk_mutation throttle storefront)
- (libraries shopify_api shopify_graphql shopify_storefront shopify_lwt graphql-select graphql-select-openapi openapi-runtime.runner openapi-lwt-curl jsont lwt lwt.unix))
+ (libraries shopify_api shopify_graphql shopify_storefront shopify_lwt graphql-select graphql-select-openapi openapi-runtime.runner jsont lwt lwt.unix))

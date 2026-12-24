@@ -10,7 +10,7 @@
 (executable
  (name check_lwt)
  (modules check_lwt)
- (libraries local_check_common shopify_lwt openapi-lwt-curl openapi-runtime openapi-runtime.runner jsont lwt lwt.unix unix))
+ (libraries local_check_common shopify_lwt openapi-runtime openapi-runtime.runner jsont lwt lwt.unix unix))
 
 (executable
  (name check_eio)
@@ -20,4 +20,4 @@
 (executable
  (name check_async)
  (modules check_async)
- (libraries openapi-async-curl local_check_common shopify_async openapi-runtime openapi-runtime.runner jsont async async_unix core_unix))
+ (libraries local_check_common shopify_async openapi-runtime openapi-runtime.runner jsont async async_unix core_unix))

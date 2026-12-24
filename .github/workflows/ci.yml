@@ -11,10 +11,11 @@ on:
 # bumped with the code that needs them, so that their pushes do not break
 # this build.
 env:
-  OPENAPI_GEN: git+https://github.com/ocaml-sdks/openapi-gen.git#951d0c0a4acb628be089f53a879d8fe93b10cf80
-  # navette-kit, which openapi-runtime depends on, is not on opam
-  # either: pinned at a commit, as the version 0.1 that it asks for.
-  NAVETTE_KIT: git+https://github.com/ocaml-sdks/navette.git#8d679b129b5ed3a31637a7dc789bb6cb89d4b86b
+  OPENAPI_GEN: git+https://github.com/ocaml-sdks/openapi-gen.git#6500e74e1eb2d4e3d7faf2043a581631e4a426bb
+  # navette's packages, which openapi-gen's runtime and runners depend on,
+  # are not on opam either: pinned at a commit, as the version 0.1 that
+  # they ask for.
+  NAVETTE_KIT: git+https://github.com/ocaml-sdks/navette.git#cfa5d2721f63fee231a308793e2e1016c93c007a
   GRAPHQL_GEN: git+https://github.com/ocaml-sdks/graphql-gen.git#34ffec8d47f3e4f2eb1a22f25ea46102555c33ec
   PACKAGES: ./shopify-api.opam ./shopify-api-lwt.opam ./shopify-api-eio.opam ./shopify-api-async.opam
 
@@ -26,15 +27,17 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5.4"
-      - run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev
       - run: opam pin add -n "$OPENAPI_GEN"
-      - run: opam pin add -n --yes navette-kit.0.1 "$NAVETTE_KIT"
+      - run: |
+          for p in navette-kit navette-wire httpc httpd navette-eio navette-lwt navette-async; do
+            opam pin add -n --yes "$p.0.1" "$NAVETTE_KIT"
+          done
       - run: opam pin add -n "$GRAPHQL_GEN"
       - run: opam install --deps-only --with-test $PACKAGES
       # Not dependencies of a package: gen/gen-api.sh needs the generator and
-      # ocamlformat; the examples and checks link the curl backend and
-      # eio_main, and the README's code needs mdx.
-      - run: opam install graphql-gen ocamlformat.0.30.0 openapi-lwt-curl openapi-async-curl eio_main async core_unix mdx
+      # ocamlformat; the examples and checks link eio_main, and the
+      # README's code needs mdx.
+      - run: opam install graphql-gen ocamlformat.0.30.0 eio_main async core_unix mdx
       # The opam files (generated from dune-project) as opam-repository
       # checks them.
       - run: opam lint *.opam
@@ -81,9 +84,11 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "4.14"
-      - run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev
       - run: opam pin add -n "$OPENAPI_GEN"
-      - run: opam pin add -n --yes navette-kit.0.1 "$NAVETTE_KIT"
+      - run: |
+          for p in navette-kit navette-wire httpc httpd navette-eio navette-lwt navette-async; do
+            opam pin add -n --yes "$p.0.1" "$NAVETTE_KIT"
+          done
       - run: opam pin add -n "$GRAPHQL_GEN"
       - run: opam install --deps-only --with-test ./shopify-api.opam ./shopify-api-lwt.opam
       - run: opam exec -- dune build -p shopify-api,shopify-api-lwt @install
@@ -98,9 +103,11 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5.4"
-      - run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev
       - run: opam pin add -n "$OPENAPI_GEN"
-      - run: opam pin add -n --yes navette-kit.0.1 "$NAVETTE_KIT"
+      - run: |
+          for p in navette-kit navette-wire httpc httpd navette-eio navette-lwt navette-async; do
+            opam pin add -n --yes "$p.0.1" "$NAVETTE_KIT"
+          done
       - run: opam pin add -n "$GRAPHQL_GEN"
       - run: opam install $PACKAGES
 
@@ -117,9 +124,11 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5.4"
-      - run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev
       - run: opam pin add -n "$OPENAPI_GEN"
-      - run: opam pin add -n --yes navette-kit.0.1 "$NAVETTE_KIT"
+      - run: |
+          for p in navette-kit navette-wire httpc httpd navette-eio navette-lwt navette-async; do
+            opam pin add -n --yes "$p.0.1" "$NAVETTE_KIT"
+          done
       - run: opam pin add -n "$GRAPHQL_GEN"
       - run: opam install --deps-only $PACKAGES
       - run: opam list --installed --columns=name,version

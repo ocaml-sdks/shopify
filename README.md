@@ -37,16 +37,17 @@ The generators, the runtime and the runners are separate projects,
 ## Getting started
 
 The packages are not released yet. Pin them from this repository, from
-the generators', and from navette, whose `navette-kit` openapi-gen's
-runtime uses:
+the generators', and from navette, whose httpc sends the requests:
 
 <!-- $MDX skip -->
 ```sh
-opam pin add -n navette-kit.0.1 git+https://github.com/ocaml-sdks/navette.git
+for p in navette-kit navette-wire httpc httpd navette-lwt navette-eio navette-async; do
+  opam pin add -n $p.0.1 git+https://github.com/ocaml-sdks/navette.git
+done
 opam pin add -n git+https://github.com/ocaml-sdks/openapi-gen.git
 opam pin add -n git+https://github.com/ocaml-sdks/graphql-gen.git
 opam pin add -n git+https://github.com/ocaml-sdks/shopify.git
-opam install shopify-api-lwt openapi-lwt-curl
+opam install shopify-api-lwt
 ```
 
 You need a shop, such as a development store, and an app installed in
@@ -78,7 +79,7 @@ products. Its `dune` file:
 ```dune
 (executable
  (name main)
- (libraries shopify-api shopify-api-lwt graphql-select graphql-select-openapi openapi-lwt-curl lwt.unix))
+ (libraries shopify-api shopify-api-lwt graphql-select graphql-select-openapi lwt.unix))
 ```
 
 and `main.ml`:
@@ -400,13 +401,14 @@ let comply d =
 ### With Eio or Async
 
 `shopify-api-eio` and `shopify-api-async` have the same functions, in
-`Shopify_eio` and `Shopify_async`. With Eio, a client needs the network
-and a clock:
+`Shopify_eio` and `Shopify_async`. With Eio, a client needs a switch,
+which holds its connections, the network and a clock:
 
 ```ocaml
 let eio_shop () =
   Eio_main.run @@ fun env ->
-  let conn = Openapi_eio.make ~net:(Eio.Stdenv.net env) ~clock:(Eio.Stdenv.clock env) () in
+  Eio.Switch.run @@ fun sw ->
+  let conn = Openapi_eio.make ~sw ~net:(Eio.Stdenv.net env) ~clock:(Eio.Stdenv.clock env) () in
   let graphql = Shopify_eio.Graphql.Client.make (Shopify_eio.from_env conn) in
   match Shopify_eio.Graphql.query graphql (S.Query.shop S.Shop.name) with
   | Ok name -> print_endline name
@@ -490,9 +492,9 @@ the bindings: update the bindings at least once a year.
 | Package | What it has |
 |---|---|
 | `shopify-api` | `Shopify_graphql`, in `shopify-api.graphql`: the types of the API, for typed queries. `Shopify_storefront`, in `shopify-api.storefront`: those of the Storefront API. `Shopify_api`: the APIs' settings, their rate limits, and the parts of a bulk query |
-| `shopify-api-lwt` | The runner for Lwt: link `openapi-lwt-curl` or `openapi-lwt-cohttp` natively, or `openapi-lwt-js` in JavaScript |
+| `shopify-api-lwt` | The runner for Lwt. Natively, it sends the requests with httpc; link `openapi-lwt-js` in JavaScript |
 | `shopify-api-eio` | The runner for Eio (OCaml 5.1 or later) |
-| `shopify-api-async` | The runner for Async (OCaml 5.1 or later): link `openapi-async-curl` |
+| `shopify-api-async` | The runner for Async (OCaml 5.1 or later) |
 
 ## Binding more of the API
 

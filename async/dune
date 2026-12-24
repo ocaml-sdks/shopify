@@ -1,4 +1,4 @@
-; Shopify's Admin API with openapi-async (libcurl).
+; Shopify's Admin API with openapi-async (httpc, by default).
 (library
  (name shopify_async)
  (public_name shopify-api-async)

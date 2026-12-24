@@ -38,8 +38,11 @@ The first version.
   which starts a bulk query, waits for it and reads its results as they
   come, without credentials.
 - A codec is built when it is first used, so that a program in
-  JavaScript or WebAssembly links only the codecs that it uses. A
-  program with Async links openapi-async's backend, `openapi-async-curl`.
+  JavaScript or WebAssembly links only the codecs that it uses.
+- The runners send their requests with httpc (ocaml-sdks/navette), which
+  is openapi-gen's default: a native program needs no backend of its own.
+  With Eio, `Openapi_eio.make` takes a switch, which holds the
+  connections.
 - An app's tokens, from its client ID and secret: `Shopify_api.app` and
   the runners' `app_credentials`, a credentials provider that asks for a
   token with OAuth's client credentials grant when a request first

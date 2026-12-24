@@ -1,4 +1,4 @@
-(* checks/local with Shopify_lwt and libcurl. *)
+(* checks/local with Shopify_lwt and httpc. *)
 
 open Common
 open Lwt.Syntax
