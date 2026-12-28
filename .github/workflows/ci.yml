@@ -27,12 +27,12 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5.4"
-      - run: opam pin add -n "$OPENAPI_GEN"
+      - run: opam pin add -n --with-version=dev "$OPENAPI_GEN"
       - run: |
           for p in navette-kit navette-wire navette-httpc navette-httpd navette-eio navette-lwt navette-async; do
             opam pin add -n --yes "$p.0.1" "$NAVETTE_KIT"
           done
-      - run: opam pin add -n "$GRAPHQL_GEN"
+      - run: opam pin add -n --with-version=dev "$GRAPHQL_GEN"
       - run: opam install --deps-only --with-test $PACKAGES
       # Not dependencies of a package: gen/gen-api.sh needs the generator and
       # ocamlformat; the examples and checks link eio_main, and the
@@ -84,12 +84,12 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "4.14"
-      - run: opam pin add -n "$OPENAPI_GEN"
+      - run: opam pin add -n --with-version=dev "$OPENAPI_GEN"
       - run: |
           for p in navette-kit navette-wire navette-httpc navette-httpd navette-eio navette-lwt navette-async; do
             opam pin add -n --yes "$p.0.1" "$NAVETTE_KIT"
           done
-      - run: opam pin add -n "$GRAPHQL_GEN"
+      - run: opam pin add -n --with-version=dev "$GRAPHQL_GEN"
       - run: opam install --deps-only --with-test ./shopify-api.opam ./shopify-api-lwt.opam
       - run: opam exec -- dune build -p shopify-api,shopify-api-lwt @install
       - run: opam exec -- dune test test
@@ -103,12 +103,12 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5.4"
-      - run: opam pin add -n "$OPENAPI_GEN"
+      - run: opam pin add -n --with-version=dev "$OPENAPI_GEN"
       - run: |
           for p in navette-kit navette-wire navette-httpc navette-httpd navette-eio navette-lwt navette-async; do
             opam pin add -n --yes "$p.0.1" "$NAVETTE_KIT"
           done
-      - run: opam pin add -n "$GRAPHQL_GEN"
+      - run: opam pin add -n --with-version=dev "$GRAPHQL_GEN"
       - run: opam install $PACKAGES
 
   lower-bounds:
@@ -124,12 +124,12 @@ jobs:
       - uses: ocaml/setup-ocaml@v3
         with:
           ocaml-compiler: "5.4"
-      - run: opam pin add -n "$OPENAPI_GEN"
+      - run: opam pin add -n --with-version=dev "$OPENAPI_GEN"
       - run: |
           for p in navette-kit navette-wire navette-httpc navette-httpd navette-eio navette-lwt navette-async; do
             opam pin add -n --yes "$p.0.1" "$NAVETTE_KIT"
           done
-      - run: opam pin add -n "$GRAPHQL_GEN"
+      - run: opam pin add -n --with-version=dev "$GRAPHQL_GEN"
       - run: opam install --deps-only $PACKAGES
       - run: opam list --installed --columns=name,version
       - run: opam exec -- dune build -p shopify-api,shopify-api-lwt,shopify-api-eio,shopify-api-async @install
