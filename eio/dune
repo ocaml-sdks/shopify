@@ -1,4 +1,4 @@
-; Shopify's Admin API with openapi-eio (cohttp-eio, TLS from tls-eio).
+; Shopify's Admin API with openapi-eio (httpc).
 (library
  (name shopify_eio)
  (public_name shopify-api-eio)

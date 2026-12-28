@@ -11,12 +11,12 @@ on:
 # bumped with the code that needs them, so that their pushes do not break
 # this build.
 env:
-  OPENAPI_GEN: git+https://github.com/ocaml-sdks/openapi-gen.git#f022f7c9e58011c129b589cb6ee635fcd76be64d
+  OPENAPI_GEN: git+https://github.com/ocaml-sdks/openapi-gen.git#3f902fe3ab894228e86054adce6033b1cbdeb76d
   # navette's packages, which openapi-gen's runtime and runners depend on,
   # are not on opam either: pinned at a commit, as the version 0.1 that
   # they ask for.
-  NAVETTE_KIT: git+https://github.com/ocaml-sdks/navette.git#c6aaab2bcca2656af711fd644020076b22a693fb
-  GRAPHQL_GEN: git+https://github.com/ocaml-sdks/graphql-gen.git#34ffec8d47f3e4f2eb1a22f25ea46102555c33ec
+  NAVETTE_KIT: git+https://github.com/ocaml-sdks/navette.git#d46cc048e2d8cc9460f99e288507e29528568437
+  GRAPHQL_GEN: git+https://github.com/ocaml-sdks/graphql-gen.git#382e434d7c744c74b92e948f29c22da5fdb8fcdc
   PACKAGES: ./shopify-api.opam ./shopify-api-lwt.opam ./shopify-api-eio.opam ./shopify-api-async.opam
 
 jobs:
@@ -29,7 +29,7 @@ jobs:
           ocaml-compiler: "5.4"
       - run: opam pin add -n "$OPENAPI_GEN"
       - run: |
-          for p in navette-kit navette-wire httpc httpd navette-eio navette-lwt navette-async; do
+          for p in navette-kit navette-wire navette-httpc navette-httpd navette-eio navette-lwt navette-async; do
             opam pin add -n --yes "$p.0.1" "$NAVETTE_KIT"
           done
       - run: opam pin add -n "$GRAPHQL_GEN"
@@ -86,7 +86,7 @@ jobs:
           ocaml-compiler: "4.14"
       - run: opam pin add -n "$OPENAPI_GEN"
       - run: |
-          for p in navette-kit navette-wire httpc httpd navette-eio navette-lwt navette-async; do
+          for p in navette-kit navette-wire navette-httpc navette-httpd navette-eio navette-lwt navette-async; do
             opam pin add -n --yes "$p.0.1" "$NAVETTE_KIT"
           done
       - run: opam pin add -n "$GRAPHQL_GEN"
@@ -105,7 +105,7 @@ jobs:
           ocaml-compiler: "5.4"
       - run: opam pin add -n "$OPENAPI_GEN"
       - run: |
-          for p in navette-kit navette-wire httpc httpd navette-eio navette-lwt navette-async; do
+          for p in navette-kit navette-wire navette-httpc navette-httpd navette-eio navette-lwt navette-async; do
             opam pin add -n --yes "$p.0.1" "$NAVETTE_KIT"
           done
       - run: opam pin add -n "$GRAPHQL_GEN"
@@ -126,7 +126,7 @@ jobs:
           ocaml-compiler: "5.4"
       - run: opam pin add -n "$OPENAPI_GEN"
       - run: |
-          for p in navette-kit navette-wire httpc httpd navette-eio navette-lwt navette-async; do
+          for p in navette-kit navette-wire navette-httpc navette-httpd navette-eio navette-lwt navette-async; do
             opam pin add -n --yes "$p.0.1" "$NAVETTE_KIT"
           done
       - run: opam pin add -n "$GRAPHQL_GEN"

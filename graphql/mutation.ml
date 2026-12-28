@@ -59,7 +59,7 @@ let bulk_operation_run_query ~query ?group_objects
     ~args:
       [
         Field.arg "query" "String!" Jsont.string query;
-        Field.opt "groupObjects" "Boolean" Jsont.bool group_objects;
+        Field.opt "groupObjects" "Boolean!" Jsont.bool group_objects;
       ]
     sel
 

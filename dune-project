@@ -25,7 +25,7 @@
 (package
  (name shopify-api-eio)
  (synopsis "Run queries to Shopify's Admin API with Eio")
- (description "openapi-eio (cohttp-eio, with TLS from tls-eio) with the Admin API's shop URL, access token and retry rules, typed queries and mutations, and bulk queries, and the Storefront API's.")
+ (description "openapi-eio (httpc) with the Admin API's shop URL, access token and retry rules, typed queries and mutations, and bulk queries, and the Storefront API's.")
  (tags (shopify eio))
  (depends (ocaml (>= 5.1)) dune (shopify-api (= :version)) (openapi-runtime (>= 0.1.0)) (openapi-eio (>= 0.1.0)) (openapi-oauth2 (>= 0.1.0)) (graphql-select (>= 0.1.0)) (graphql-select-openapi (>= 0.1.0)) (eio (>= 1.0))))
 
