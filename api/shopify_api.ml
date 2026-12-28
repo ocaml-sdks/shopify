@@ -860,17 +860,14 @@ module Webhook = struct
   end
 end
 
-module Graphql (Runner : Openapi_runner.RUNNER) = struct
-  include Graphql_select_openapi.Make (Runner)
-
-  module Client = struct
-    include Client
-
-    let make ?(path = path) ?compact ?batch ?ids
-        ?(cost = Graphql_select.Cost.shopify ()) ?on_budget runner =
-      make ~path ?compact ?batch ?ids ~cost ?on_budget runner
-  end
-end
+module Graphql (Runner : Openapi_runner.RUNNER) =
+  Graphql_select_openapi.Make_api
+    (Runner)
+    (struct
+      let path = path
+      let cost = Some (Graphql_select.Cost.shopify ())
+      let wait_for_budget = 30.
+    end)
 
 module Bulk = struct
   module S = Shopify_graphql

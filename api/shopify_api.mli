@@ -497,7 +497,12 @@ val classify :
     and [lookup] put no more in a request than
     [Graphql_select.Cost.shopify] allows, by their estimates; a request
     that Shopify still refuses is split in two and sent again.
-    [Client.make ~cost] gives another rule. *)
+    [Client.make ~cost] gives another rule.
+
+    The client keeps the points left in the bucket, as each answer
+    reports them, and before a query waits until the bucket holds what
+    the last one cost, for 30 seconds at most, rather than be throttled.
+    [Client.make ~wait_for_budget:0.] sends each query at once. *)
 module Graphql (Runner : Openapi_runner.RUNNER) :
     module type of Graphql_select_openapi.Make (Runner)
 

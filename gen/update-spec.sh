@@ -4,8 +4,11 @@
 # gen/spec/VERSION names) into gen/spec/admin.json and
 # gen/spec/storefront.json, regenerate the bindings (gen/gen-api.sh), and
 # record the version, each schema's SHA-256 and the day in
-# gen/spec/VERSION. Review the changes with git diff, then commit
-# gen/spec, graphql/, storefront/ and api/version.ml together.
+# gen/spec/VERSION. It prints what changed in the interfaces of
+# graphql/ and storefront/ (openapi-gen-diff, from openapi-gen), ending
+# with a line "API: ..." of totals. Review the changes with git diff,
+# then commit gen/spec, graphql/, storefront/ and api/version.ml
+# together.
 #
 # Shopify publishes a version each quarter, and supports each for a year
 # at least. Moving to a newer one changes the version in each request's
@@ -22,7 +25,8 @@ case "$VERSION" in
   *) echo "not a version: $VERSION" >&2; exit 1 ;;
 esac
 TMP=$(mktemp)
-trap 'rm -f "$TMP" "$TMP.version"' EXIT INT TERM
+OLD=$(mktemp -d)
+trap 'rm -rf "$TMP" "$TMP.version" "$OLD"' EXIT INT TERM
 DAY=$(date -u +%Y-%m-%d)
 : > "$TMP.version"
 for API in admin storefront; do
@@ -37,4 +41,16 @@ for API in admin storefront; do
   echo "$API $VERSION ${SHA%% *} $DAY" >> "$TMP.version"
 done
 mv "$TMP.version" gen/spec/VERSION
+mkdir "$OLD/old" "$OLD/new"
+cp -r graphql storefront "$OLD/old"
 gen/gen-api.sh
+cp -r graphql storefront "$OLD/new"
+# openapi-gen-diff: from a checkout linked as openapi-gen (see
+# README.md), or else installed.
+if [ -d openapi-gen/gen/diff ]; then
+  dune build ./openapi-gen/gen/diff/openapi_gen_diff.exe
+  DIFF=./_build/default/openapi-gen/gen/diff/openapi_gen_diff.exe
+else
+  DIFF=openapi-gen-diff
+fi
+"$DIFF" -name API "$OLD/old" "$OLD/new"

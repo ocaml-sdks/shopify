@@ -11,12 +11,12 @@ on:
 # bumped with the code that needs them, so that their pushes do not break
 # this build.
 env:
-  OPENAPI_GEN: git+https://github.com/ocaml-sdks/openapi-gen.git#0fafeea26b8d0e75b36cc1a8149e3c855eecc04a
+  OPENAPI_GEN: git+https://github.com/ocaml-sdks/openapi-gen.git#37dffda0e9aa197139bebf179add02986b5d5588
   # navette's packages, which openapi-gen's runtime and runners depend on,
   # are not on opam either: pinned at a commit, as the version 0.1 that
   # they ask for.
   NAVETTE_KIT: git+https://github.com/ocaml-sdks/navette.git#d46cc048e2d8cc9460f99e288507e29528568437
-  GRAPHQL_GEN: git+https://github.com/ocaml-sdks/graphql-gen.git#382e434d7c744c74b92e948f29c22da5fdb8fcdc
+  GRAPHQL_GEN: git+https://github.com/ocaml-sdks/graphql-gen.git#2806547e71092804a78b968ef85d6471c20051b9
   PACKAGES: ./shopify-api.opam ./shopify-api-lwt.opam ./shopify-api-eio.opam ./shopify-api-async.opam
 
 jobs:

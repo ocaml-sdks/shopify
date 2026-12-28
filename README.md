@@ -263,6 +263,12 @@ is throttled. The client then waits until the bucket holds the cost
 again, as the cost that the answer reports says, or else a second, and
 sends the query again.
 
+So as not to be throttled in the first place, the GraphQL client keeps
+what each answer says is left in the bucket, and before a query waits
+until the bucket holds what the previous query cost, for 30 seconds at
+most. `Graphql.Client.make ~wait_for_budget:0.` sends each query at
+once, and `Graphql.Client.budget` gives the points left.
+
 A query that costs more than 1,000 points, whatever the bucket, fails
 with the code `MAX_COST_EXCEEDED`: ask for fewer nodes at a time, or use
 a bulk query. `Shopify_api.Cost.of_body` reads a response's cost.

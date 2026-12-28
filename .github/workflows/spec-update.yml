@@ -1,8 +1,9 @@
 # Monthly: fetch again the schema of the version that gen/spec/VERSION
 # names, regenerate the bindings (gen/update-spec.sh), and open or update
-# a pull request from the branch spec-update with what changed, with
-# openapi-gen's workflow for SDKs. Needs "Allow GitHub Actions to create
-# and approve pull requests" in the repository's Actions settings.
+# a pull request from the branch spec-update with what changed in the
+# interfaces, with openapi-gen's workflow for SDKs. Needs "Allow GitHub
+# Actions to create and approve pull requests" in the repository's
+# Actions settings.
 # Moving to a newer version is a decision taken by hand:
 # gen/update-spec.sh VERSION.
 name: Spec update
@@ -20,14 +21,13 @@ permissions:
 jobs:
   update:
     # The same commits as in ci.yml.
-    uses: ocaml-sdks/openapi-gen/.github/workflows/sdk-spec-update.yml@0fafeea26b8d0e75b36cc1a8149e3c855eecc04a
+    uses: ocaml-sdks/openapi-gen/.github/workflows/sdk-spec-update.yml@37dffda0e9aa197139bebf179add02986b5d5588
     with:
-      openapi-gen: git+https://github.com/ocaml-sdks/openapi-gen.git#0fafeea26b8d0e75b36cc1a8149e3c855eecc04a
+      openapi-gen: git+https://github.com/ocaml-sdks/openapi-gen.git#37dffda0e9aa197139bebf179add02986b5d5588
       navette: git+https://github.com/ocaml-sdks/navette.git#d46cc048e2d8cc9460f99e288507e29528568437
       navette-packages: navette-kit navette-wire navette-httpc navette-httpd navette-eio navette-lwt navette-async
-      graphql-gen: git+https://github.com/ocaml-sdks/graphql-gen.git#382e434d7c744c74b92e948f29c22da5fdb8fcdc
-      packages: dune graphql-gen ocamlformat.0.30.0
-      summary: files
+      graphql-gen: git+https://github.com/ocaml-sdks/graphql-gen.git#2806547e71092804a78b968ef85d6471c20051b9
+      packages: dune openapi-gen graphql-gen ocamlformat.0.30.0
       paths: gen/spec graphql storefront api
       title: >-
         echo "Schema: Admin API $(awk '$1 == "admin" { print $2 ", " $4 }' gen/spec/VERSION)"

@@ -34,7 +34,10 @@ The first version.
   IDs (`Graphql.lookup`, with a type module's `lookup`, such as
   `Product.lookup`), queries that depend on each other's results in
   rounds (`Graphql.fetch`), each request of these under 1,000 points
-  by Shopify's rule (`Graphql_select.Cost.shopify`), and `bulk_query`,
+  by Shopify's rule (`Graphql_select.Cost.shopify`), each query waiting
+  until the shop's bucket holds what the last one cost rather than be
+  throttled (`~wait_for_budget`, 30 seconds at most by default), and
+  `bulk_query`,
   which starts a bulk query, waits for it and reads its results as they
   come, without credentials.
 - A codec is built when it is first used, so that a program in
@@ -67,3 +70,5 @@ The first version.
 - `bulk_mutation` runs a bulk mutation: it uploads its variables as JSON
   Lines, without the shop's token, to the place that `stagedUploadsCreate`
   gives, starts the operation, waits for it and reads its results.
+- `gen/update-spec.sh` prints what changed in the interfaces of the two
+  APIs (openapi-gen-diff), which the monthly pull request reports.
