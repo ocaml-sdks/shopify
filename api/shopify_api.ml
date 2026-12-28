@@ -91,16 +91,10 @@ module Cost = struct
       if missing <= 0. then None else Some (missing /. c.restore_rate)
 end
 
-let classify ~now ~status ~headers body =
-  match
-    Graphql_select_openapi.classify Openapi_runner.Retry.default_rules.classify
-      ~now ~status ~headers body
-  with
-  | Rate_limit ({ delay = None; _ } as r) -> (
-      match Option.bind (Cost.of_body body) Cost.wait with
-      | Some d -> Openapi_runner.Retry.Rate_limit { r with delay = Some d }
-      | None -> Openapi_runner.Retry.Rate_limit r)
-  | v -> v
+(* graphql_rate_limits, which Graphql_select_openapi.classify applies,
+   waits after THROTTLED as Cost.wait does. *)
+let classify =
+  Graphql_select_openapi.classify Openapi_runner.Retry.default_rules.classify
 
 let env_get getenv v =
   match getenv v with

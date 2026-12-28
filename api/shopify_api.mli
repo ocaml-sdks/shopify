@@ -481,8 +481,9 @@ val classify :
 (** The classification of the API's retry rules. A throttled query gets
     an error whose code is [THROTTLED]: it is a rate limit
     ([Graphql_select_openapi.classify]), retried once the bucket holds its
-    cost again, as {!Cost.wait} computes from the cost that the response
-    reports, or else after a second, twice as long at each attempt. A
+    cost again, computed from the cost that the response reports as
+    {!Cost.wait} does, or else after a second, twice as long at each
+    attempt. A
     query that costs more than any bucket allows fails at once, with the
     code [MAX_COST_EXCEEDED]. *)
 
