@@ -12,6 +12,13 @@ python3 checks/local/server.py "$PORT" > "$TMP/server.log" 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null || true; rm -rf "$TMP"' EXIT INT TERM
 sleep 1
+# A stand-in that could not start, such as when another holds the
+# port, has exited: the checks would reach that other one.
+if ! kill -0 "$SERVER" 2>/dev/null; then
+  echo "the stand-in did not start: is port $PORT taken?" >&2
+  cat "$TMP/server.log" >&2
+  exit 1
+fi
 export SHOPIFY_BASE_URL="http://127.0.0.1:$PORT/admin/api/2026-10" SHOPIFY_ACCESS_TOKEN=test
 export SHOPIFY_CHECK_SERVER="http://127.0.0.1:$PORT"
 export SHOPIFY_STOREFRONT_BASE_URL="http://127.0.0.1:$PORT/api/2026-10"
