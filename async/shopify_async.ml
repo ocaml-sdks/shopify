@@ -91,9 +91,7 @@ let bulk_mutation ?deadline ?backoff ?client_identifier client mutation
       failing (fun () ->
           (* To Google's storage, without the shop's credentials; sending
              the same file again is harmless. *)
-          run
-            (Client.with_ ~credentials:false ~follow_redirects:false
-               (Client.with_base_url client None))
+          run (Client.foreign client)
             (Openapi_runtime.with_idempotent true
                (B.upload target (B.jsonl Jsont.json variables)))
           >>= fun (_ : string) ->
